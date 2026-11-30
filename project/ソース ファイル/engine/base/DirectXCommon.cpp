@@ -1,4 +1,5 @@
 #include "ヘッダー ファイル/engine/base/DirectXCommon.h"
+#include "ヘッダー ファイル/engine/base/WinApp.h"
 #include <cassert>
 #include <format>
 #include <thread>

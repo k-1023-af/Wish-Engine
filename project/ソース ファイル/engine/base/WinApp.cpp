@@ -8,13 +8,6 @@
 
 #pragma comment(lib, "winmm.lib")
 
-#pragma region
-
-SpriteCommon* spriteCommon = nullptr;
-
-Sprite* sprite = new Sprite();
-
-#pragma endregion
 
 
 LRESULT CALLBACK WinApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
@@ -61,12 +54,21 @@ void WinApp::Initialize() {
 	ShowWindow(hwnd, SW_SHOW);
 
 	timeBeginPeriod(1);
+#pragma region
+
+	
+
+	//Sprite* sprite = new Sprite();
+	//sprite->Initialize();
+	//
+	//SpriteCommon* spriteCommon = nullptr;
+	//spriteCommon = new SpriteCommon;
+	//spriteCommon->Initialize(dxCommon);
+
+	
 
 
-	spriteCommon = new SpriteCommon;
-	spriteCommon->Initialize();
-
-	sprite->Initialize();
+#pragma endregion
 }
 
 void WinApp::Update() {
@@ -97,8 +99,8 @@ WinApp::WinApp() { }
 WinApp::~WinApp()
 {
 
-	delete sprite;
-	delete spriteCommon;
+	//delete sprite;
+	//delete spriteCommon;
 	
 
 }

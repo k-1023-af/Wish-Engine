@@ -29,6 +29,8 @@
 #include "ヘッダー ファイル/engine/base/Logger.h"
 #include "ヘッダー ファイル/engine/base/StringUtility.h"
 #include "ヘッダー ファイル/engine/math/Function.h"
+#include "ヘッダー ファイル/engine/2d/SpriteCommon.h"
+#include "ヘッダー ファイル/engine/2d/Sprite.h"
 
 #include "externals/DirectXTex/DirectXTex.h"
 #include "externals/DirectXTex/d3dx12.h"
@@ -619,6 +621,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	dxCommon = new DirectXCommon();
 	dxCommon->Initialize(winApp);
 
+	SpriteCommon* spriteCommon = new SpriteCommon();
+	spriteCommon->Initialize(dxCommon);
+
+	Sprite* sprite = new Sprite();
+	sprite->Initialize(spriteCommon);
+
 	///-----SOUND DATA---------
 	ComPtr<IXAudio2> xAudio2;
 	IXAudio2MasteringVoice* masterVoice = nullptr;
@@ -759,62 +767,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	descriptionRootSignature.pParameters = rootParameters;
 	descriptionRootSignature.NumParameters = _countof(rootParameters);
 
-	//---------------------------------------------------------
-	//	Particle Root Signature
-	//----------------------------------------------------------
-	D3D12_DESCRIPTOR_RANGE particleRangeVS[1] = {};
-	particleRangeVS[0].BaseShaderRegister = 0;
-	particleRangeVS[0].NumDescriptors = 1;
-	particleRangeVS[0].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-	particleRangeVS[0].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-	D3D12_DESCRIPTOR_RANGE particleRangePS[1] = {};
-	particleRangePS[0].BaseShaderRegister = 0;
-	particleRangePS[0].NumDescriptors = 1;
-	particleRangePS[0].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-	particleRangePS[0].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-	D3D12_ROOT_PARAMETER particleRootParams[3] = {};
-	// [0] VS : StructuredBuffer<<TransformationMatrix> t0
-	particleRootParams[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-	particleRootParams[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-	particleRootParams[0].DescriptorTable.pDescriptorRanges = particleRangeVS;
-	particleRootParams[0].DescriptorTable.NumDescriptorRanges = 1;
-	// [1] PS : Material CBV b0
-	particleRootParams[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-	particleRootParams[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-	particleRootParams[1].Descriptor.ShaderRegister = 0;
-	// [2] PS Texture t0
-	particleRootParams[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-	particleRootParams[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-	particleRootParams[2].DescriptorTable.pDescriptorRanges = particleRangePS;
-	particleRootParams[2].DescriptorTable.NumDescriptorRanges = 1;
-
-	D3D12_STATIC_SAMPLER_DESC particleSamplers[1] = {};
-	particleSamplers[0].Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
-	particleSamplers[0].AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-	particleSamplers[0].AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-	particleSamplers[0].AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-	particleSamplers[0].ComparisonFunc = D3D12_COMPARISON_FUNC_NEVER;
-	particleSamplers[0].MaxLOD = D3D12_FLOAT32_MAX;
-	particleSamplers[0].ShaderRegister = 0;
-	particleSamplers[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-
-	D3D12_ROOT_SIGNATURE_DESC particleRootSigDesc{};
-	particleRootSigDesc.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
-	particleRootSigDesc.pParameters = particleRootParams;
-	particleRootSigDesc.NumParameters = _countof(particleRootParams);
-	particleRootSigDesc.pStaticSamplers = particleSamplers;
-	particleRootSigDesc.NumStaticSamplers = _countof(particleSamplers);
-
-	ID3DBlob* particleSigBlob = nullptr;
-	ID3DBlob* particleErrBlob = nullptr;
-	hr = D3D12SerializeRootSignature(&particleRootSigDesc, D3D_ROOT_SIGNATURE_VERSION_1, &particleSigBlob, &particleErrBlob);
-	assert(SUCCEEDED(hr));
-
-	//Microsoft::WRL::ComPtr<ID3D12RootSignature> particleRootSignature;
-	hr = dxCommon->GetDevice()->CreateRootSignature(0, particleSigBlob->GetBufferPointer(), particleSigBlob->GetBufferSize(), IID_PPV_ARGS(&dxCommon->particleRootSignature));
-	assert(SUCCEEDED(hr));
+	
 	 
 	//----------------------------------------------------------
 	// Line Vertex buffer
@@ -891,22 +844,22 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	//---------------------------------------------------------
 
-	//Index (combine 2 triangles)
-	Microsoft::WRL::ComPtr<ID3D12Resource> indexResourceSprite = dxCommon->CreateBufferResource(sizeof(uint32_t) * 6);
-	indexResourceSprite->SetName(L"indexResourceSprite");
-	D3D12_INDEX_BUFFER_VIEW indexBufferViewSprite{};
-	indexBufferViewSprite.BufferLocation = indexResourceSprite->GetGPUVirtualAddress();
-	indexBufferViewSprite.SizeInBytes = sizeof(uint32_t) * 6;
-	indexBufferViewSprite.Format = DXGI_FORMAT_R32_UINT;
-	
-	uint32_t* indexDataSprite = nullptr;
-	indexResourceSprite->Map(0, nullptr, reinterpret_cast<void**>(&indexDataSprite));
-	indexDataSprite[0] = 0;
-	indexDataSprite[1] = 1;
-	indexDataSprite[2] = 2;
-	indexDataSprite[3] = 1;
-	indexDataSprite[4] = 3;
-	indexDataSprite[5] = 2;
+	////Index (combine 2 triangles)
+	//Microsoft::WRL::ComPtr<ID3D12Resource> indexResourceSprite = dxCommon->CreateBufferResource(sizeof(uint32_t) * 6);
+	//indexResourceSprite->SetName(L"indexResourceSprite");
+	//D3D12_INDEX_BUFFER_VIEW indexBufferViewSprite{};
+	//indexBufferViewSprite.BufferLocation = indexResourceSprite->GetGPUVirtualAddress();
+	//indexBufferViewSprite.SizeInBytes = sizeof(uint32_t) * 6;
+	//indexBufferViewSprite.Format = DXGI_FORMAT_R32_UINT;
+	//
+	//uint32_t* indexDataSprite = nullptr;
+	//indexResourceSprite->Map(0, nullptr, reinterpret_cast<void**>(&indexDataSprite));
+	//indexDataSprite[0] = 0;
+	//indexDataSprite[1] = 1;
+	//indexDataSprite[2] = 2;
+	//indexDataSprite[3] = 1;
+	//indexDataSprite[4] = 3;
+	//indexDataSprite[5] = 2;
 	
 	//WVP Resource (For use for one size)
 	Microsoft::WRL::ComPtr<ID3D12Resource> wvpResource = dxCommon->CreateBufferResource(sizeof(TransformationMatrix));
@@ -934,8 +887,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	materialResourceSprite->Map(0, nullptr, reinterpret_cast<void**>(&materialSpriteData));
 	materialSpriteData->color = { 1.0f, 1.0f, 1.0f, 1.0f }; //Lighting color
 	materialSpriteData->enableLighting = 0;
-	materialSpriteData->lightingMode = 1;
-	materialSpriteData->halfLambertPower = 2.0f;
+	//materialSpriteData->lightingMode = 1;
+	//materialSpriteData->halfLambertPower = 2.0f;
 	//materialSpriteData->uvTransform = {
 	//	 1.0f, 1.0f, 1.0f,
 	//	 0.0f, 0.0f, 0.0f,
@@ -1194,8 +1147,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	vertexResourceDesc.SampleDesc.Count = 1;
 	vertexResourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
 
-	///////
-	Microsoft::WRL::ComPtr<ID3D12Resource> vertexResourceSprite = dxCommon->CreateBufferResource(sizeof(VertexData) * 6);
+	///////  vertexResourceSprite
+	/*Microsoft::WRL::ComPtr<ID3D12Resource> vertexResourceSprite = dxCommon->CreateBufferResource(sizeof(VertexData) * 6);
 	vertexResourceSprite->SetName(L"vertexResourceSprite");
 
 	D3D12_VERTEX_BUFFER_VIEW vertexBufferViewSprite{};
@@ -1239,16 +1192,16 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	vertexDataSprite[5].texcoord = { 1.0f, 1.0f };
 	vertexDataSprite[5].normal.x = vertexDataSprite[5].position.x;
 	vertexDataSprite[5].normal.y = vertexDataSprite[5].position.y;
-	vertexDataSprite[5].normal.z = vertexDataSprite[5].position.z;
+	vertexDataSprite[5].normal.z = vertexDataSprite[5].position.z;*/
 
-	////transform 
-	Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResourceSprite = dxCommon->CreateBufferResource(sizeof(TransformationMatrix));
-	transformationMatrixResourceSprite->SetName(L"transformationMatrixResourceSprite");
-	Matrix4x4* transformationMatrixDataSprite = nullptr;
-	transformationMatrixResourceSprite->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixDataSprite));
-	*transformationMatrixDataSprite = MakeIdentity4x4(*transformationMatrixDataSprite);
+	//////transform 
+	//Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResourceSprite = dxCommon->CreateBufferResource(sizeof(TransformationMatrix));
+	//transformationMatrixResourceSprite->SetName(L"transformationMatrixResourceSprite");
+	//Matrix4x4* transformationMatrixDataSprite = nullptr;
+	//transformationMatrixResourceSprite->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixDataSprite));
+	//*transformationMatrixDataSprite = MakeIdentity4x4(*transformationMatrixDataSprite);
 
-	WorldTransform transformSprite{ { 1.0f, 1.0f, 1.0f}, { 0.0f, 0.0f, 0.0f }, {0.0f, 0.0f, 0.0f} };
+	//WorldTransform transformSprite{ { 1.0f, 1.0f, 1.0f}, { 0.0f, 0.0f, 0.0f }, {0.0f, 0.0f, 0.0f} };
 
 	//-------------------Make model data *start*
 
@@ -1493,14 +1446,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		// === Update ===
 		//transform.rotate.y += 0.03f;  
 
-		Matrix4x4 viewMatrixSprite;
-		MakeIdentity4x4(viewMatrixSprite);
+		//Matrix4x4 viewMatrixSprite;
+		//MakeIdentity4x4(viewMatrixSprite);
 
-		////WVP Matrix を作って書き込む
-		Matrix4x4 worldMatrixSprite = MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
-		Matrix4x4 projectionMatrixSprite = MakeOrthographicMatrix(0.0f, 0.0f, float(kClientWidth), float(kClientHeight), 0.0f, 100.0f);
-		Matrix4x4 worldViewProjectionMatrixSprite = Multiply(worldMatrixSprite, Multiply(viewMatrixSprite, projectionMatrixSprite));
-		*transformationMatrixDataSprite = worldViewProjectionMatrixSprite;
+		//////WVP Matrix を作って書き込む
+		//Matrix4x4 worldMatrixSprite = MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
+		//Matrix4x4 projectionMatrixSprite = MakeOrthographicMatrix(0.0f, 0.0f, float(kClientWidth), float(kClientHeight), 0.0f, 100.0f);
+		//Matrix4x4 worldViewProjectionMatrixSprite = Multiply(worldMatrixSprite, Multiply(viewMatrixSprite, projectionMatrixSprite));
+		//*transformationMatrixDataSprite = worldViewProjectionMatrixSprite;
 
 		
 
@@ -1668,10 +1621,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			// --------- Sprite (visible when enabled) -------
 			if (showSprite) {
 				ImGui::Text("2D Sprite");
-				ImGui::DragFloat3("Scale", &transformSprite.scale.x, 0.01f, 0.1f, 10.0f);
-				ImGui::DragFloat3("Rotation", &transformSprite.rotate.x, 0.03f, -10.0f, 10.0f);
+				ImGui::DragFloat3("Scale", &sprite->GetTransform().scale.x, 0.01f, 0.1f, 10.0f);
+				ImGui::DragFloat3("Rotation", &sprite->GetTransform().rotate.x, 0.03f, -10.0f, 10.0f);
 				if (ImGui::Button("Reset Transform")) {
-					transformSprite = { {1,1,1}, {0,0,0}, {0,0,0} };
+					sprite->GetTransform() = {{1,1,1}, {0,0,0}, {0,0,0}};
 				}
 			}
 			ImGui::Separator();
@@ -1901,6 +1854,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 			ID3D12GraphicsCommandList* cmd = dxCommon->GetCommandList();
 
+			//spriteCommon->CommonDrawingSettings();
+
 			assert(dxCommon->rootSignature);
 			assert(dxCommon->particleRootSignature);
 			assert(dxCommon->graphicsPipelineStates[currentBlendMode]);
@@ -1925,7 +1880,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				cmd->SetGraphicsRootSignature(dxCommon->rootSignature.Get());
 				cmd->SetPipelineState(dxCommon->graphicsPipelineStates[currentBlendMode].Get());
 
-				cmd->SetGraphicsRootConstantBufferView(1, materialResourceSprite->GetGPUVirtualAddress());
+				cmd->SetGraphicsRootConstantBufferView(1, sprite->GetMaterialResource()->GetGPUVirtualAddress());
 				cmd->SetGraphicsRootConstantBufferView(3, materialResourceLight->GetGPUVirtualAddress());
 				
 				int idx = selectModel[0];
@@ -1949,7 +1904,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				cmd->SetPipelineState(dxCommon->particlePipelineStates[currentBlendMode].Get());
 				
 				cmd->SetGraphicsRootDescriptorTable(0, instancingSrvHandleGPU);
-				cmd->SetGraphicsRootConstantBufferView(1, materialResourceSprite->GetGPUVirtualAddress());
+				cmd->SetGraphicsRootConstantBufferView(1, sprite->GetMaterialResource()->GetGPUVirtualAddress());
 
 				int idx = selectModel[1];
 				if (modelData[idx].vertices.size() > 0 && modelVertexResources[idx]) {
@@ -1960,19 +1915,25 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				}
 			}
 			// Switch back to Object3d for sprite
+
+			//spriteCommon->CommonDrawingSettings();
+
 			cmd->SetGraphicsRootSignature(dxCommon->rootSignature.Get());
 			cmd->SetPipelineState(dxCommon->graphicsPipelineStates[currentBlendMode].Get());
-			cmd->SetGraphicsRootConstantBufferView(1, materialResourceSprite->GetGPUVirtualAddress());
+			cmd->SetGraphicsRootConstantBufferView(1, sprite->GetMaterialResource()->GetGPUVirtualAddress());
 			cmd->SetGraphicsRootConstantBufferView(3, materialResourceLight->GetGPUVirtualAddress());
 
 			//// 3. Draw Sprite - Orthographic (2D overlay)
 			if (showSprite) {
-				cmd->SetGraphicsRootConstantBufferView(0, transformationMatrixResourceSprite->GetGPUVirtualAddress());
-				cmd->SetGraphicsRootDescriptorTable(2, textureHandles[modelTexture[0][selectModel[0]]]);
-				cmd->IASetVertexBuffers(0, 1, &vertexBufferViewSprite);
-				cmd->IASetIndexBuffer(&indexBufferViewSprite);
-				cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-				cmd->DrawInstanced(6, 1, 0, 0);
+				//cmd->SetGraphicsRootConstantBufferView(0, transformationMatrixResourceSprite->GetGPUVirtualAddress());
+				//cmd->SetGraphicsRootDescriptorTable(2, textureHandles[modelTexture[0][selectModel[0]]]);
+				//cmd->IASetVertexBuffers(0, 1, &vertexBufferViewSprite);
+				//cmd->IASetIndexBuffer(&indexBufferViewSprite);
+				//cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+				//cmd->DrawInstanced(6, 1, 0, 0);
+
+				spriteCommon->CommonDrawSettings();
+				sprite->Draw();
 			}
 
 			//////////////////////////cmd->SetGraphicsRootSignature(lineRootSignature.Get());
@@ -2019,9 +1980,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	for (int i = 0; i < 2; ++i)
 		modelWVPResource[i].Reset();
 
-	vertexResourceSprite.Reset();
-	indexResourceSprite.Reset();
-	transformationMatrixResourceSprite.Reset();
+	//vertexResourceSprite.Reset();
+	//indexResourceSprite.Reset();
+	//transformationMatrixResourceSprite.Reset();
 	wvpResource.Reset();
 	materialResource.Reset();
 	materialResourceSprite.Reset();
@@ -2069,6 +2030,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	CloseWindow(winApp->GetHwnd());
 
 	delete input;
+	delete sprite;
+	delete spriteCommon;
 	delete dxCommon;
 	delete winApp;
 

@@ -8,7 +8,7 @@
 #include <string>
 #include <dxcapi.h>
 
-#include "WinApp.h"
+//#include "ヘッダー ファイル/engine/base/WinApp.h"
 #include "externals/DirectXTex/DirectXTex.h"
 #include "StringUtility.h"
 
@@ -54,6 +54,8 @@ enum BlendMode {
 	kBlendModeScreen,
 	kCountOfBlendMode,
 };
+
+class WinApp;
 
 class DirectXCommon {
 public:
