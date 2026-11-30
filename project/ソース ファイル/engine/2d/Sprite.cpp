@@ -24,6 +24,10 @@ void Sprite::Update()
 	//Create ViewMatrix and assign MakeIdentity
 	//Create ProjectionMatrix and write parallel projection onto it
 
+	transform_.scale = { size_.x, size_.y, 1.0f };
+	transform_.rotate = { 0.0f, 0.0f, rotation_ };
+	transform_.translate = { position_.x, position_.y, 0.0f };
+
 	Matrix4x4 viewMatrix = MakeIdentity4x4(viewMatrix);
 	
 	////WVP Matrix を作って書き込む
@@ -49,6 +53,7 @@ void Sprite::Draw()
 	
 	// Texture //SRV DescriptorTable header settings
 	cmd->SetGraphicsRootDescriptorTable(2, textureSrvHandle_);
+	//cmd->SetGraphicsRootDescriptorTable(2, textureHandles[modelTexture[0][selectModel[0]]]);
 
 	// Draw
 	cmd->DrawInstanced(6, 1, 0, 0);
@@ -68,41 +73,29 @@ void Sprite::VertexResource()
 
 void Sprite::CreateVertexData()
 {
-	vertexData[0].position = { 0.0f, 360.0f, 0.0f, 1.0f };
+	vertexData[0].position = { 0.0f, 1.0f, 0.0f, 1.0f };
 	vertexData[0].texcoord = { 0.0f, 1.0f };
-	vertexData[0].normal.x = vertexData[0].position.x;
-	vertexData[0].normal.y = vertexData[0].position.y;
-	vertexData[0].normal.z = vertexData[0].position.z;
+	vertexData[0].normal = { 0.0f, 0.0f, -1.0f };
 
 	vertexData[1].position = { 0.0f, 0.0f, 0.0f, 1.0f };
 	vertexData[1].texcoord = { 0.0f, 0.0f };
-	vertexData[1].normal.x = vertexData[1].position.x;
-	vertexData[1].normal.y = vertexData[1].position.y;
-	vertexData[1].normal.z = vertexData[1].position.z;
+	vertexData[1].normal = { 0.0f, 0.0f, -1.0f };
 
-	vertexData[2].position = { 640.0f, 360.0f, 0.0f, 1.0f };
+	vertexData[2].position = { 1.0f, 1.0f, 0.0f, 1.0f };
 	vertexData[2].texcoord = { 1.0f, 1.0f };
-	vertexData[2].normal.x = vertexData[2].position.x;
-	vertexData[2].normal.y = vertexData[2].position.y;
-	vertexData[2].normal.z = vertexData[2].position.z;
+	vertexData[2].normal = { 0.0f, 0.0f, -1.0f };
 
 	vertexData[3].position = { 0.0f, 0.0f, 0.0f, 1.0f };
 	vertexData[3].texcoord = { 0.0f, 0.0f };
-	vertexData[3].normal.x = vertexData[3].position.x;
-	vertexData[3].normal.y = vertexData[3].position.y;
-	vertexData[3].normal.z = vertexData[3].position.z;
+	vertexData[3].normal = { 0.0f, 0.0f, -1.0f };
 
-	vertexData[4].position = { 640.0f, 0.0f, 0.0f, 1.0f };
+	vertexData[4].position = { 1.0f, 0.0f, 0.0f, 1.0f };
 	vertexData[4].texcoord = { 1.0f, 0.0f };
-	vertexData[4].normal.x = vertexData[4].position.x;
-	vertexData[4].normal.y = vertexData[4].position.y;
-	vertexData[4].normal.z = vertexData[4].position.z;
+	vertexData[4].normal = { 0.0f, 0.0f, -1.0f };
 
-	vertexData[5].position = { 640.0f, 360.0f, 0.0f, 1.0f };
+	vertexData[5].position = { 1.0f, 1.0f, 0.0f, 1.0f };
 	vertexData[5].texcoord = { 1.0f, 1.0f };
-	vertexData[5].normal.x = vertexData[5].position.x;
-	vertexData[5].normal.y = vertexData[5].position.y;
-	vertexData[5].normal.z = vertexData[5].position.z;
+	vertexData[5].normal = { 0.0f, 0.0f, -1.0f };
 }
 
 void Sprite::IndexResource()

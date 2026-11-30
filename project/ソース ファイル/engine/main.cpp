@@ -1203,6 +1203,13 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	//WorldTransform transformSprite{ { 1.0f, 1.0f, 1.0f}, { 0.0f, 0.0f, 0.0f }, {0.0f, 0.0f, 0.0f} };
 
+	std::vector<Sprite*> sprites;
+	for (uint32_t i = 0; i < 5; ++i) {
+		Sprite* sprite = new Sprite();
+		sprite->Initialize(spriteCommon);
+		sprites.push_back(sprite);
+	}
+
 	//-------------------Make model data *start*
 
 	
@@ -1408,8 +1415,30 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		if (input->TriggerKey(DIK_0)) {
 			OutputDebugStringA("Hit 0\n");
 		}
-		
+		//============================================================
+		for (uint32_t i = 0; i < 5; ++i) {
+			Vector2 size = sprites[i]->GetSize();
+			size.x += 0.1f;
+			size.y += 0.1f;
+			sprites[i]->SetSize(size);
 
+			float rotation = sprites[i]->GetRotation();
+			rotation += 0.1f;
+			sprites[i]->SetRotation(rotation);
+
+			Vector2 position = sprites[i]->GetPosition();
+			position.x += 0.1f;
+			position.y += 0.1f;
+			sprites[i]->SetPosition(position);
+
+			Vector4 color = sprites[i]->GetColor();
+			color.x += 0.01f;
+			if (color.x > 1.0f) {
+				color.x -= 1.0f;
+			}
+			sprites[i]->SetColor(color);
+		}
+		//=============================================================
 		//camera
 		Matrix4x4 viewMatrix;
 		Matrix4x4 cameraMatrix;
@@ -1469,7 +1498,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		}
 		
 		//UV Transform
-		
 		materialSpriteData->uvTransform = MakeUVTransformMatrix(uvTransformSprite);
 
 
@@ -1931,9 +1959,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				//cmd->IASetIndexBuffer(&indexBufferViewSprite);
 				//cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 				//cmd->DrawInstanced(6, 1, 0, 0);
-
 				spriteCommon->CommonDrawSettings();
-				sprite->Draw();
+				for (uint32_t i = 0; i < 5; ++i) {
+					sprites[i]->Draw();
+				}
 			}
 
 			//////////////////////////cmd->SetGraphicsRootSignature(lineRootSignature.Get());
@@ -2029,6 +2058,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	CoUninitialize();
 	CloseWindow(winApp->GetHwnd());
 
+	for (uint32_t i = 0; i < 5; ++i) {
+		delete sprites[i];
+	}
 	delete input;
 	delete sprite;
 	delete spriteCommon;

@@ -31,8 +31,16 @@ public:
 	void Draw();
 
 	Microsoft::WRL::ComPtr<ID3D12Resource> GetMaterialResource() const { return materialResource_; }
+	const Vector2& GetSize() const { return size_; }
+	void SetSize(const Vector2& size) { this->size_ = size; }
+	float GetRotation() const { return rotation_; }
+	void SetRotation(float rotation) { this->rotation_ = rotation; }
+	const Vector2& GetPosition() const { return position_; }
+	void SetPosition(const Vector2& position) { this->position_ = position; }
 	WorldTransform& GetTransform() { return transform_; }
 	void SetTransform(const WorldTransform& t) { transform_ = t; }
+	const Vector4& GetColor() { return materialData->color; }
+	void SetColor(const Vector4& color) { materialData->color = color; }
 
 private:
 	SpriteCommon* spriteCommon = nullptr;
@@ -57,6 +65,9 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
 	Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResource_;
 
+	Vector2 size_ = { 640.0f, 360.0f };
+	float rotation_ = 0.0f;
+	Vector2 position_ = { 0.0f, 0.0f };
 	WorldTransform transform_{ {1,1,1}, {0,0,0}, {0,0,0} };
 	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandle_{};   // for the texture
 
