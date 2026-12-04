@@ -99,6 +99,7 @@ public:
 	// Public so main can set them for now (can be moved later)
 	float clearColor[4] = { 0.1f, 0.25f, 0.5f, 1.0f };
 	int currentBlendMode = kBlendModeNormal;
+	static const uint32_t kMaxSRVCount;
 
 	// Pipeline objects - PreDraw needs them
 	ComPtr<ID3D12RootSignature> rootSignature;

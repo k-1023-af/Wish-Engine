@@ -28,6 +28,7 @@
 #include "ヘッダー ファイル/engine/base/DirectXCommon.h"
 #include "ヘッダー ファイル/engine/base/Logger.h"
 #include "ヘッダー ファイル/engine/base/StringUtility.h"
+#include <ヘッダー ファイル/engine/base/TextureManager.h>
 #include "ヘッダー ファイル/engine/math/Function.h"
 #include "ヘッダー ファイル/engine/2d/SpriteCommon.h"
 #include "ヘッダー ファイル/engine/2d/Sprite.h"
@@ -621,11 +622,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	dxCommon = new DirectXCommon();
 	dxCommon->Initialize(winApp);
 
+	TextureManager::GetInstance()->Initialize(dxCommon);
+
 	SpriteCommon* spriteCommon = new SpriteCommon();
 	spriteCommon->Initialize(dxCommon);
 
 	Sprite* sprite = new Sprite();
-	sprite->Initialize(spriteCommon);
+	sprite->Initialize(spriteCommon, "Resources/uvChecker.png");
+
+	
 
 	///-----SOUND DATA---------
 	ComPtr<IXAudio2> xAudio2;
@@ -1206,7 +1211,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	std::vector<Sprite*> sprites;
 	for (uint32_t i = 0; i < 5; ++i) {
 		Sprite* sprite = new Sprite();
-		sprite->Initialize(spriteCommon);
+		sprite->Initialize(spriteCommon, "Resources/uvChecker.png");
 		sprites.push_back(sprite);
 	}
 
@@ -1396,7 +1401,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	////////////////-----------------------------------------------
 
 	dxCommon->ExecuteAndWait();
-	
+	TextureManager::GetInstance()->ReleaseIntermediateResources();
 
 	//Log("Complete create D3D12Device!!!\n");
 
@@ -1881,6 +1886,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			dxCommon->PreDraw();
 
 			ID3D12GraphicsCommandList* cmd = dxCommon->GetCommandList();
+			
 
 			//spriteCommon->CommonDrawingSettings();
 
@@ -2060,6 +2066,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	CoUninitialize();
 	CloseWindow(winApp->GetHwnd());
 
+	TextureManager::GetInstance()->Finalize();
 	for (uint32_t i = 0; i < 5; ++i) {
 		delete sprites[i];
 	}

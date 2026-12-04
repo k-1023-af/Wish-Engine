@@ -1,9 +1,12 @@
 #include "ヘッダー ファイル/engine/2d/Sprite.h"
 #include "ヘッダー ファイル/engine/2d/SpriteCommon.h"
 
-void Sprite::Initialize(SpriteCommon* spriteCommon)
+void Sprite::Initialize(SpriteCommon* spriteCommon, std::string textureFilePath)
 {
 	this->spriteCommon = spriteCommon;
+	TextureManager::GetInstance()->LoadTexture(textureFilePath);
+	textureIndex = TextureManager::GetInstance()->GetTectureIndexByFilePath(textureFilePath);
+	
 	//textureSrvHandle_ = 
 
 	VertexResource();
@@ -53,16 +56,16 @@ void Sprite::Draw()
 	cmd->SetGraphicsRootConstantBufferView(0, transformationMatrixResource_->GetGPUVirtualAddress());
 	cmd->SetGraphicsRootConstantBufferView(1, materialResource_->GetGPUVirtualAddress());
 	
-	//Safety check for textureSrvHandle_ before setting the descriptor table
-	if (textureSrvHandle_.ptr == 0) {
-		// use default texture or skip drawing. 
-		// //(OutputDebugStringA("Sprite::Draw - textureSrvHandle_ is not set.\n");
-		return;
-	}
+	////Safety check for textureSrvHandle_ before setting the descriptor table
+	//if (textureSrvHandle_.ptr == 0) {
+	//	// use default texture or skip drawing. 
+	//	// //(OutputDebugStringA("Sprite::Draw - textureSrvHandle_ is not set.\n");
+	//	return;
+	//}
 
 	// Texture //SRV DescriptorTable header settings
-	cmd->SetGraphicsRootDescriptorTable(2, textureSrvHandle_);
-	//cmd->SetGraphicsRootDescriptorTable(2, textureHandles[modelTexture[0][selectModel[0]]]);
+	//cmd->SetGraphicsRootDescriptorTable(2, textureSrvHandle_);
+	cmd->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(textureIndex));
 
 	// Draw
 	cmd->DrawIndexedInstanced(6, 1, 0, 0, 0);

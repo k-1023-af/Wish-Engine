@@ -3,6 +3,7 @@
 #include <wrl.h>
 #include "ヘッダー ファイル/engine/math/Function.h"
 #include "ヘッダー ファイル/engine/base/WinApp.h"
+#include "ヘッダー ファイル/engine/base/TextureManager.h"
 
 class SpriteCommon;
 
@@ -26,9 +27,10 @@ public:
 		Matrix4x4 uvTransform;
 	};
 
-	void Initialize(SpriteCommon* spriteCommon);
+	void Initialize(SpriteCommon* spriteCommon, std::string textureFilePath);
 	void Update();
 	void Draw();
+	void ChangeTexture(std::string textureFilePath);
 
 	Microsoft::WRL::ComPtr<ID3D12Resource> GetMaterialResource() const { return materialResource_; }
 	const Vector2& GetSize() const { return size_; }
@@ -58,6 +60,7 @@ private:
 	
 	VertexData* vertexData = nullptr;
 	uint32_t* indexData = nullptr;
+	uint32_t textureIndex = 0;
 	Material* materialData = nullptr;
 	TransformationMatrix* transformationMatrixData = nullptr;
 
