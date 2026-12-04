@@ -41,6 +41,10 @@ public:
 	void SetTransform(const WorldTransform& t) { transform_ = t; }
 	const Vector4& GetColor() { return materialData->color; }
 	void SetColor(const Vector4& color) { materialData->color = color; }
+	void SetTexture(D3D12_GPU_DESCRIPTOR_HANDLE srvHandle) {
+		textureSrvHandle_ = srvHandle;
+	}
+	D3D12_GPU_DESCRIPTOR_HANDLE GetTexture() const { return textureSrvHandle_; }
 
 private:
 	SpriteCommon* spriteCommon = nullptr;
@@ -70,6 +74,5 @@ private:
 	Vector2 position_ = { 0.0f, 0.0f };
 	WorldTransform transform_{ {1,1,1}, {0,0,0}, {0,0,0} };
 	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandle_{};   // for the texture
-
 };
 

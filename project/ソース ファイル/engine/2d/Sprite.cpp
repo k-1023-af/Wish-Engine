@@ -4,6 +4,7 @@
 void Sprite::Initialize(SpriteCommon* spriteCommon)
 {
 	this->spriteCommon = spriteCommon;
+	//textureSrvHandle_ = 
 
 	VertexResource();
 	IndexResource();
@@ -28,7 +29,8 @@ void Sprite::Update()
 	transform_.rotate = { 0.0f, 0.0f, rotation_ };
 	transform_.translate = { position_.x, position_.y, 0.0f };
 
-	Matrix4x4 viewMatrix = MakeIdentity4x4(viewMatrix);
+	Matrix4x4 viewMatrix; 
+	MakeIdentity4x4(viewMatrix);
 	
 	////WVP Matrix を作って書き込む
 	Matrix4x4 worldMatrix = MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
@@ -51,12 +53,19 @@ void Sprite::Draw()
 	cmd->SetGraphicsRootConstantBufferView(0, transformationMatrixResource_->GetGPUVirtualAddress());
 	cmd->SetGraphicsRootConstantBufferView(1, materialResource_->GetGPUVirtualAddress());
 	
+	//Safety check for textureSrvHandle_ before setting the descriptor table
+	if (textureSrvHandle_.ptr == 0) {
+		// use default texture or skip drawing. 
+		// //(OutputDebugStringA("Sprite::Draw - textureSrvHandle_ is not set.\n");
+		return;
+	}
+
 	// Texture //SRV DescriptorTable header settings
 	cmd->SetGraphicsRootDescriptorTable(2, textureSrvHandle_);
 	//cmd->SetGraphicsRootDescriptorTable(2, textureHandles[modelTexture[0][selectModel[0]]]);
 
 	// Draw
-	cmd->DrawInstanced(6, 1, 0, 0);
+	cmd->DrawIndexedInstanced(6, 1, 0, 0, 0);
 }
 
 void Sprite::VertexResource()
@@ -85,12 +94,12 @@ void Sprite::CreateVertexData()
 	vertexData[2].texcoord = { 1.0f, 1.0f };
 	vertexData[2].normal = { 0.0f, 0.0f, -1.0f };
 
-	vertexData[3].position = { 0.0f, 0.0f, 0.0f, 1.0f };
-	vertexData[3].texcoord = { 0.0f, 0.0f };
+	vertexData[3].position = { 1.0f, 0.0f, 0.0f, 1.0f };
+	vertexData[3].texcoord = { 1.0f, 0.0f };
 	vertexData[3].normal = { 0.0f, 0.0f, -1.0f };
 
-	vertexData[4].position = { 1.0f, 0.0f, 0.0f, 1.0f };
-	vertexData[4].texcoord = { 1.0f, 0.0f };
+	vertexData[4].position = { 0.0f, 0.0f, 0.0f, 1.0f };
+	vertexData[4].texcoord = { 0.0f, 0.0f };
 	vertexData[4].normal = { 0.0f, 0.0f, -1.0f };
 
 	vertexData[5].position = { 1.0f, 1.0f, 0.0f, 1.0f };
@@ -130,7 +139,8 @@ void Sprite::MaterialResource()
 	materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData));
 	materialData->color = { 1.0f, 1.0f, 1.0f, 1.0f }; //Lighting color
 	materialData->enableLighting = 0;
-	materialData->uvTransform = MakeIdentity4x4(materialData->uvTransform);
+	materialData->uvTransform;
+	MakeIdentity4x4(materialData->uvTransform);
 }
 
 void Sprite::TransformationMatrixResource()
@@ -142,5 +152,6 @@ void Sprite::TransformationMatrixResource()
 	transformationMatrixResource_->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixData));
 	
 	transformationMatrixData->WVP = MakeIdentity4x4(transformationMatrixData->WVP);
-	transformationMatrixData->World = MakeIdentity4x4(transformationMatrixData->World);
+	transformationMatrixData->World;
+	MakeIdentity4x4(transformationMatrixData->World);
 }

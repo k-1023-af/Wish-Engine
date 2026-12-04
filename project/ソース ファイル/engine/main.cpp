@@ -1961,6 +1961,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				//cmd->DrawInstanced(6, 1, 0, 0);
 				spriteCommon->CommonDrawSettings();
 				for (uint32_t i = 0; i < 5; ++i) {
+					sprites[i]->SetTexture(textureHandles[0]);
+
 					sprites[i]->Draw();
 				}
 			}
