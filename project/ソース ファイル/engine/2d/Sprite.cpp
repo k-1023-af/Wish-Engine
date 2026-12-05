@@ -1,13 +1,18 @@
 #include "ヘッダー ファイル/engine/2d/Sprite.h"
 #include "ヘッダー ファイル/engine/2d/SpriteCommon.h"
 
-void Sprite::Initialize(SpriteCommon* spriteCommon, std::string textureFilePath)
+void Sprite::Initialize(SpriteCommon* spriteCommon, std::string textureFilePath, uint32_t textureIndex)
 {
 	this->spriteCommon = spriteCommon;
 	TextureManager::GetInstance()->LoadTexture(textureFilePath);
-	textureIndex = TextureManager::GetInstance()->GetTectureIndexByFilePath(textureFilePath);
-	
-	//textureSrvHandle_ = 
+	textureIndex_ = TextureManager::GetInstance()->GetTextureIndexByFilePath(textureFilePath);
+
+	if (textureIndex != UINT32_MAX) {
+		textureIndex_ = textureIndex;
+		AdjustTextureSize();
+
+		size_ = textureSize_;
+	}
 
 	VertexResource();
 	IndexResource();
@@ -16,6 +21,8 @@ void Sprite::Initialize(SpriteCommon* spriteCommon, std::string textureFilePath)
 
 	CreateVertexData();
 	CreateIndexData();
+
+	AdjustTextureSize();
 }
 
 void Sprite::Update()
@@ -28,9 +35,44 @@ void Sprite::Update()
 	//Create ViewMatrix and assign MakeIdentity
 	//Create ProjectionMatrix and write parallel projection onto it
 
+
+	float left = 0.0f - anchorPoint_.x;
+	float right = 1.0f - anchorPoint_.x;
+	float top = 0.0f - anchorPoint_.y;
+	float bottom = 1.0f - anchorPoint_.y;
+
+	if (isFlipX_) {
+		left = -left;
+		right = -right;
+	}
+	if (isFlipY_) {
+		top = -top;
+		bottom = -bottom;
+	}
+
+	vertexData[0].position = { left, bottom, 0.0f, 1.0f };
+	vertexData[1].position = { left, top, 0.0f, 1.0f };
+	vertexData[2].position = { right, bottom, 0.0f, 1.0f };
+	vertexData[3].position = { right, top, 0.0f, 1.0f };
+
+	const DirectX::TexMetadata& metadata = TextureManager::GetInstance()->GetMetaData(textureIndex_);
+
+	
+	float tex_left = textureLeftTop_.x / metadata.width;
+	float tex_right = (textureLeftTop_.x + textureSize_.x) / metadata.width;
+	float tex_top = textureLeftTop_.y / metadata.height;
+	float tex_bottom = (textureLeftTop_.y + textureSize_.y) / metadata.height;
+
+	vertexData[0].texcoord = { tex_left, tex_bottom };
+	vertexData[1].texcoord = { tex_left, tex_top };
+	vertexData[2].texcoord = { tex_right, tex_bottom };
+	vertexData[3].texcoord = { tex_right, tex_top };
+	
+
 	transform_.scale = { size_.x, size_.y, 1.0f };
 	transform_.rotate = { 0.0f, 0.0f, rotation_ };
 	transform_.translate = { position_.x, position_.y, 0.0f };
+
 
 	Matrix4x4 viewMatrix; 
 	MakeIdentity4x4(viewMatrix);
@@ -65,7 +107,7 @@ void Sprite::Draw()
 
 	// Texture //SRV DescriptorTable header settings
 	//cmd->SetGraphicsRootDescriptorTable(2, textureSrvHandle_);
-	cmd->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(textureIndex));
+	cmd->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(textureIndex_));
 
 	// Draw
 	cmd->DrawIndexedInstanced(6, 1, 0, 0, 0);
@@ -73,11 +115,11 @@ void Sprite::Draw()
 
 void Sprite::VertexResource()
 {
-	vertexResource_ = spriteCommon->GetDxCommon()->CreateBufferResource(sizeof(VertexData) * 6);
+	vertexResource_ = spriteCommon->GetDxCommon()->CreateBufferResource(sizeof(VertexData) * 4);
 	vertexResource_->SetName(L"vertexResourceSprite");
 
 	vertexBufferView.BufferLocation = vertexResource_->GetGPUVirtualAddress();
-	vertexBufferView.SizeInBytes = sizeof(VertexData) * 6;
+	vertexBufferView.SizeInBytes = sizeof(VertexData) * 4;
 	vertexBufferView.StrideInBytes = sizeof(VertexData);
 
 	vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData));
@@ -120,17 +162,17 @@ void Sprite::IndexResource()
 	indexBufferView.SizeInBytes = sizeof(uint32_t) * 6;
 	indexBufferView.Format = DXGI_FORMAT_R32_UINT;
 
-	indexResource_->Map(0, nullptr, reinterpret_cast<void**>(&indexData));
+	indexResource_->Map(0, nullptr, reinterpret_cast<void**>(&indexData_));
 }
 
 void Sprite::CreateIndexData()
 {
-	indexData[0] = 0;
-	indexData[1] = 1;
-	indexData[2] = 2;
-	indexData[3] = 1;
-	indexData[4] = 3;
-	indexData[5] = 2;
+	indexData_[0] = 0;
+	indexData_[1] = 1;
+	indexData_[2] = 2;
+	indexData_[3] = 1;
+	indexData_[4] = 3;
+	indexData_[5] = 2;
 }
 
 void Sprite::MaterialResource()
@@ -157,4 +199,14 @@ void Sprite::TransformationMatrixResource()
 	transformationMatrixData->WVP = MakeIdentity4x4(transformationMatrixData->WVP);
 	transformationMatrixData->World;
 	MakeIdentity4x4(transformationMatrixData->World);
+}
+
+void Sprite::AdjustTextureSize()
+{
+	const DirectX::TexMetadata& metadata = TextureManager::GetInstance()->GetMetaData(textureIndex_);
+
+	textureLeftTop_ = { 0.0f ,0.0f };
+	textureSize_.x = static_cast<float>(metadata.width);
+	textureSize_.y = static_cast<float>(metadata.height);
+
 }

@@ -16,8 +16,10 @@ public:
 
 	void LoadTexture(const std::string& filePath);
 	void ReleaseIntermediateResources();
-	uint32_t GetTectureIndexByFilePath(const std::string& filePath);
+	uint32_t GetTextureIndexByFilePath(const std::string& filePath);
 	D3D12_GPU_DESCRIPTOR_HANDLE GetSrvHandleGPU(uint32_t textureIndex);
+	const DirectX::TexMetadata& GetMetaData(uint32_t textureIndex);
+	ID3D12Resource* GetTextureResource(uint32_t textureIndex) const;
 
 private:
 	static TextureManager* instance;

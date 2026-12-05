@@ -1421,29 +1421,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			OutputDebugStringA("Hit 0\n");
 		}
 		//============================================================
-		for (uint32_t i = 0; i < 5; ++i) {
-			Vector2 size = sprites[i]->GetSize();
-			size.x += 0.1f;
-			size.y += 0.1f;
-			sprites[i]->SetSize(size);
-
-			float rotation = sprites[i]->GetRotation();
-			rotation += 0.1f;
-			sprites[i]->SetRotation(rotation);
-
-			Vector2 position = sprites[i]->GetPosition();
-			position.x += 0.1f;
-			position.y += 0.1f;
-			sprites[i]->SetPosition(position);
-
-			Vector4 color = sprites[i]->GetColor();
-			color.x += 0.01f;
-			if (color.x > 1.0f) {
-				color.x -= 1.0f;
-			}
-			sprites[i]->SetColor(color);
-		}
-		//=============================================================
+		
+		
 		//camera
 		Matrix4x4 viewMatrix;
 		Matrix4x4 cameraMatrix;
@@ -1652,18 +1631,57 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			ImGui::Begin("Sprite and Model Editor");
 			ImGui::Checkbox("Enable Sprite", &showSprite);
 			// --------- Sprite (visible when enabled) -------
-			if (showSprite) {
-				ImGui::Text("2D Sprite");
-				ImGui::DragFloat3("Scale", &sprite->GetTransform().scale.x, 0.01f, 0.1f, 10.0f);
-				ImGui::DragFloat3("Rotation", &sprite->GetTransform().rotate.x, 0.03f, -10.0f, 10.0f);
+			if (showSprite && !sprites.empty()) {
+
+				ImGui::Text("2D Sprite (applies to all)");
+				Vector4 color = sprites[0]->GetColor();
+				Vector2 size = sprites[0]->GetSize();
+				float rotation = sprites[0]->GetRotation();
+				Vector2 position = sprites[0]->GetPosition();
+				Vector2 anchor = sprites[0]->GetAnchorPoint();
+				Vector2 textureLeftTop = sprites[0]->GetTextureLeftTop();
+				Vector2 textureSize = sprites[0]->GetTextureSize();
+				bool isFlipX = sprites[0]->GetFlipX();
+				bool isFlipY = sprites[0]->GetFlipY();
+
+				ImGui::ColorEdit4("Color", &color.x);
+				ImGui::DragFloat2("Size", &size.x, 1.0f, 1.0f, 1280.0f);
+				ImGui::SliderAngle("Rotation (Z)", &rotation);
+				ImGui::DragFloat2("Position", &position.x, 1.0f, -1000.0f, 2000.0f);
+				ImGui::DragFloat2("AnchorPoint", &anchor.x, 0.1f, -2.0f, 2.0f);
+				ImGui::DragFloat2("Texture Left Top", &textureLeftTop.x, 1.0f, -1000.0f, 1000.0f);
+				ImGui::DragFloat2("Texture Size", &textureSize.x, 1.0f, 0.0f, 1000.0f);
+				ImGui::Checkbox("Flip X", &isFlipX);
+				ImGui::Checkbox("Flip Y", &isFlipY);
+				
 				if (ImGui::Button("Reset Transform")) {
-					sprite->GetTransform() = {{1,1,1}, {0,0,0}, {0,0,0}};
+					size = { 640.0f, 360.0f };
+					rotation = 0.0f;
+					position = { 0.0f, 0.0f };
+					color = { 1.0f, 1.0f, 1.0f, 1.0f };
+					anchor = { 0.0f, 0.0f };
+					textureLeftTop = { 0.0f, 0.0f };
+					textureSize = { 512.0f, 512.0f };
+					isFlipX = false;
+					isFlipY = false;
+				}
+
+				for (uint32_t i = 0; i < sprites.size(); ++i) {
+					sprites[i]->SetSize(size);
+					sprites[i]->SetRotation(rotation);
+					sprites[i]->SetPosition(position);
+					sprites[i]->SetColor(color);
+					sprites[i]->SetAnchorPoint(anchor);
+					sprites[i]->SetTextureLeftTop(textureLeftTop);
+					sprites[i]->SetTextureSize(textureSize);
+					sprites[i]->SetFlipX(isFlipX);
+					sprites[i]->SetFlipY(isFlipY);
 				}
 			}
 			ImGui::Separator();
 			// ----- Model 1 (always visible) -----
 			ImGui::Checkbox("Enable Model 1 (Lighting)", &showModel1);
-
+			
 			if (showModel1) {
 				ImGui::PushID(0);
 				ImGui::Text("Model 1");
@@ -1967,8 +1985,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				//cmd->DrawInstanced(6, 1, 0, 0);
 				spriteCommon->CommonDrawSettings();
 				for (uint32_t i = 0; i < 5; ++i) {
+					sprites[i]->Update();
 					sprites[i]->SetTexture(textureHandles[0]);
-
 					sprites[i]->Draw();
 				}
 			}

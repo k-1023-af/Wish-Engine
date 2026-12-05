@@ -91,7 +91,7 @@ void TextureManager::ReleaseIntermediateResources()
 	}
 }
 
-uint32_t TextureManager::GetTectureIndexByFilePath(const std::string& filePath)
+uint32_t TextureManager::GetTextureIndexByFilePath(const std::string& filePath)
 {
 	auto it = std::find_if(
 		textureDatas.begin(),
@@ -112,8 +112,21 @@ D3D12_GPU_DESCRIPTOR_HANDLE TextureManager::GetSrvHandleGPU(uint32_t textureInde
 {
 	assert(textureIndex < textureDatas.size());
 
-	//TextureData& textureData = textureDatas[textureIndex];
-	//return textureData.srvHandleGPU;
+	TextureData& textureData = textureDatas[textureIndex];
+	return textureData.srvHandleGPU;
+}
 
-	return textureDatas[textureIndex].srvHandleGPU;
+ID3D12Resource* TextureManager::GetTextureResource(uint32_t textureIndex) const
+{
+	assert(textureIndex < textureDatas.size());
+
+	return textureDatas[textureIndex].resource.Get();
+}
+
+const DirectX::TexMetadata& TextureManager::GetMetaData(uint32_t textureIndex)
+{
+	assert(textureIndex < textureDatas.size());
+
+	TextureData& textureData = textureDatas[textureIndex];
+	return textureData.metadata;
 }
