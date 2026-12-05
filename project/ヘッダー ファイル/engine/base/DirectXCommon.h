@@ -8,7 +8,7 @@
 #include <string>
 #include <dxcapi.h>
 
-#include "WinApp.h"
+//#include "ヘッダー ファイル/engine/base/WinApp.h"
 #include "externals/DirectXTex/DirectXTex.h"
 #include "StringUtility.h"
 
@@ -55,6 +55,8 @@ enum BlendMode {
 	kCountOfBlendMode,
 };
 
+class WinApp;
+
 class DirectXCommon {
 public:
 	void Initialize(WinApp* winApp);
@@ -97,6 +99,7 @@ public:
 	// Public so main can set them for now (can be moved later)
 	float clearColor[4] = { 0.1f, 0.25f, 0.5f, 1.0f };
 	int currentBlendMode = kBlendModeNormal;
+	static const uint32_t kMaxSRVCount;
 
 	// Pipeline objects - PreDraw needs them
 	ComPtr<ID3D12RootSignature> rootSignature;

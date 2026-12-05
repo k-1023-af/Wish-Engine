@@ -1,4 +1,5 @@
 #include "ヘッダー ファイル/engine/base/DirectXCommon.h"
+#include "ヘッダー ファイル/engine/base/WinApp.h"
 #include <cassert>
 #include <format>
 #include <thread>
@@ -11,6 +12,9 @@
 #pragma comment (lib, "dxcompiler.lib")
 
 using namespace Microsoft::WRL;
+
+const uint32_t DirectXCommon::kMaxSRVCount = 512; // Set the maximum number of SRVs
+
 
 // helper
 ComPtr<ID3D12DescriptorHeap> CreateDescriptorHeap(
@@ -307,7 +311,7 @@ void DirectXCommon::DescriptorHeap() {
 
 	// RTV / SRV / DSV heaps
 	rtvDescriptorHeap = CreateDescriptorHeap(device.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 2, false);
-	srvDescriptorHeap = CreateDescriptorHeap(device.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 128, true);
+	srvDescriptorHeap = CreateDescriptorHeap(device.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, kMaxSRVCount, true);
 	dsvDescriptorHeap = CreateDescriptorHeap(device.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1, false);
 
 	// Cache descriptor sizes

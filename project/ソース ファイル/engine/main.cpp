@@ -28,6 +28,10 @@
 #include "ヘッダー ファイル/engine/base/DirectXCommon.h"
 #include "ヘッダー ファイル/engine/base/Logger.h"
 #include "ヘッダー ファイル/engine/base/StringUtility.h"
+#include <ヘッダー ファイル/engine/base/TextureManager.h>
+#include "ヘッダー ファイル/engine/math/Function.h"
+#include "ヘッダー ファイル/engine/2d/SpriteCommon.h"
+#include "ヘッダー ファイル/engine/2d/Sprite.h"
 
 #include "externals/DirectXTex/DirectXTex.h"
 #include "externals/DirectXTex/d3dx12.h"
@@ -39,7 +43,6 @@
 //extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 #endif
 
-
 #pragma comment(lib, "xaudio2.lib")
 #pragma comment(lib, "dxcompiler.lib")
 #pragma comment(lib, "d3d12.lib")
@@ -48,119 +51,6 @@
 #pragma comment(lib, "dinput8.lib")
 #pragma comment(lib, "dxguid.lib")
 //#pragma comment(lib, "Dbghelp.lib")
-
-
-struct Vector2 {
-	float x, y;
-};
-
-struct Vector3 {
-	float x, y, z;
-};
-
-struct Vector4 {
-	float x, y, z, w;
-};
-
-struct Matrix3x3 {
-	float m[3][3];
-};
-
-struct Matrix4x4 {
-	float m[4][4];
-};
-
-struct LineVertex {
-	Vector3 position;
-	Vector4 color;
-};
-
-struct WorldTransform {
-	Vector3 scale;
-	Vector3 rotate;
-	Vector3 translate;
-};
-
-struct TransformationMatrix {
-	Matrix4x4 WVP;
-	Matrix4x4 World;
-	//float padding[4];
-};
-struct DirectionalLight {
-	Vector4 color;
-	Vector3 direction;
-	float intensity;
-};
-
-struct MaterialData {
-	std::string textureFilePath;
-};
-
-struct VertexData {
-	Vector4 position;
-	Vector2 texcoord;
-	Vector3 normal;
-};
-
-struct Material {
-	Vector4 color;
-	int32_t enableLighting;
-	int32_t lightingMode;
-	float halfLambertPower;
-	float padding;
-	Matrix4x4 uvTransform;
-};
-
-struct Particle {
-	WorldTransform transform;
-	Vector3 velocity;
-	Vector4 color;
-	float lifeTime;
-	float currentTime;
-};
-
-struct Emitter {
-	WorldTransform transform;
-	uint32_t count;
-	float frequency;
-	float frequencyTime;
-};
-
-struct ParticleForGPU {
-	Matrix4x4 WVP;
-	Matrix4x4 World;
-	Vector4 color;
-};
-
-struct ChunkHeader {
-	char id[4];
-	int32_t size;
-};
-
-struct RiffHeader {
-	ChunkHeader chunk;
-	char type[4];
-};
-
-struct FormatChunk {
-	ChunkHeader chunk;
-	WAVEFORMATEX fmt;
-};
-
-struct SoundData {
-	WAVEFORMATEX wfex;
-	BYTE* pBuffer;
-	unsigned int bufferSize;
-};
-
-struct ModelData {
-	std::vector<VertexData> vertices;
-	MaterialData material;
-};
-
-struct SphereMesh {
-	std::vector<VertexData> vertices;
-};
 
 float pi = 3.14f;
 float particleLifeTime = 2.0f;
@@ -465,354 +355,6 @@ void SoundPlayWave(IXAudio2* xAudio2, const SoundData& soundData, bool play) {
 	}
 }
 
-
-
-Matrix4x4 MakeIdentity4x4(Matrix4x4& matrix) {
-	for (int i = 0; i < 4; ++i) {
-		for (int j = 0; j < 4; ++j) {
-			matrix.m[i][j] = (i == j) ? 1.0f : 0.0f;
-		}
-	}
-	return matrix;
-}
-
-Matrix4x4 MakeScaleMatrix(Vector3 scale) {
-	Matrix4x4 result = MakeIdentity4x4(result);
-	result.m[0][0] = scale.x;
-	result.m[1][1] = scale.y;
-	result.m[2][2] = scale.z;
-	return result;
-}
-
-Matrix4x4 Multiply(Matrix4x4 a, Matrix4x4 b) {
-	Matrix4x4 result;
-	for (int row = 0; row < 4; ++row) {
-		for (int column = 0; column < 4; ++column) {
-			result.m[row][column] = 0.0f;
-			for (int k = 0; k < 4; ++k) {
-				result.m[row][column] += a.m[row][k] * b.m[k][column];
-			}
-		}
-	}
-	return result;
-}
-
-Matrix4x4 MakeRotatedXYZMatrix(Matrix4x4 x, Matrix4x4 y, Matrix4x4 z) {
-	Matrix4x4 result = Multiply(x, Multiply(y, z));
-	return result;
-}
-
-Matrix4x4 MakeRotateXMatrix(float radian) {
-	Matrix4x4 result;
-	result.m[0][0] = 1;
-	result.m[0][1] = 0;
-	result.m[0][2] = 0;
-	result.m[0][3] = 0;
-
-	result.m[1][0] = 0;
-	result.m[1][1] = std::cos(radian);
-	result.m[1][2] = std::sin(radian);
-	result.m[1][3] = 0;
-
-	result.m[2][0] = 0;
-	result.m[2][1] = -std::sin(radian);
-	result.m[2][2] = std::cos(radian);
-	result.m[2][3] = 0;
-
-	result.m[3][0] = 0;
-	result.m[3][1] = 0;
-	result.m[3][2] = 0;
-	result.m[3][3] = 1;
-
-	return result;
-}
-
-Matrix4x4 MakeRotateYMatrix(float radian) {
-	Matrix4x4 result;
-	result.m[0][0] = std::cos(radian);
-	result.m[0][1] = 0;
-	result.m[0][2] = -std::sin(radian);
-	result.m[0][3] = 0;
-
-	result.m[1][0] = 0;
-	result.m[1][1] = 1;
-	result.m[1][2] = 0;
-	result.m[1][3] = 0;
-
-	result.m[2][0] = std::sin(radian);
-	result.m[2][1] = 0;
-	result.m[2][2] = std::cos(radian);
-	result.m[2][3] = 0;
-
-	result.m[3][0] = 0;
-	result.m[3][1] = 0;
-	result.m[3][2] = 0;
-	result.m[3][3] = 1;
-
-	return result;
-}
-
-Matrix4x4 MakeRotateZMatrix(float radian) {
-	Matrix4x4 result;
-	result.m[0][0] = std::cos(radian);
-	result.m[0][1] = std::sin(radian);
-	result.m[0][2] = 0;
-	result.m[0][3] = 0;
-
-	result.m[1][0] = -std::sin(radian);
-	result.m[1][1] = std::cos(radian);
-	result.m[1][2] = 0;
-	result.m[1][3] = 0;
-
-	result.m[2][0] = 0;
-	result.m[2][1] = 0;
-	result.m[2][2] = 1;
-	result.m[2][3] = 0;
-
-	result.m[3][0] = 0;
-	result.m[3][1] = 0;
-	result.m[3][2] = 0;
-	result.m[3][3] = 1;
-
-	return result;
-}
-
-Matrix4x4 MakeAffineMatrix(Vector3 scale, Vector3 rotate, Vector3 translate) {
-	Matrix4x4 rotatedX = MakeRotateXMatrix(rotate.x);
-	Matrix4x4 rotatedY = MakeRotateYMatrix(rotate.y);
-	Matrix4x4 rotatedZ = MakeRotateZMatrix(rotate.z);
-
-	Matrix4x4 rotatedXYZMatrix = MakeRotatedXYZMatrix(rotatedX, rotatedY, rotatedZ);
-
-	Matrix4x4 result;
-	result.m[0][0] = scale.x * rotatedXYZMatrix.m[0][0];
-	result.m[0][1] = scale.x * rotatedXYZMatrix.m[0][1];
-	result.m[0][2] = scale.x * rotatedXYZMatrix.m[0][2];
-	result.m[0][3] = 0;
-
-	result.m[1][0] = scale.y * rotatedXYZMatrix.m[1][0];
-	result.m[1][1] = scale.y * rotatedXYZMatrix.m[1][1];
-	result.m[1][2] = scale.y * rotatedXYZMatrix.m[1][2];
-	result.m[1][3] = 0;
-
-	result.m[2][0] = scale.z * rotatedXYZMatrix.m[2][0];
-	result.m[2][1] = scale.z * rotatedXYZMatrix.m[2][1];
-	result.m[2][2] = scale.z * rotatedXYZMatrix.m[2][2];
-	result.m[2][3] = 0;
-
-	result.m[3][0] = translate.x;
-	result.m[3][1] = translate.y;
-	result.m[3][2] = translate.z;
-	result.m[3][3] = 1;
-
-	return result;
-}
-
-Matrix4x4 MakeTranslateMatrix(Vector3 translate) {
-	Matrix4x4 result;
-	result.m[0][0] = 1;
-	result.m[0][1] = 0;
-	result.m[0][2] = 0;
-	result.m[0][3] = 0;
-	result.m[1][0] = 0;
-	result.m[1][1] = 1;
-	result.m[1][2] = 0;
-	result.m[1][3] = 0;
-	result.m[2][0] = 0;
-	result.m[2][1] = 0;
-	result.m[2][2] = 1;
-	result.m[2][3] = 0;
-	result.m[3][0] = translate.x;
-	result.m[3][1] = translate.y;
-	result.m[3][2] = translate.z;
-	result.m[3][3] = 1;
-	return result;
-}
-
-Matrix4x4 MakeUVTransformMatrix(const WorldTransform& uv) {
-	
-	Matrix4x4 scaleMatrix = MakeScaleMatrix(uv.scale);
-	//Matrix4x4 rotateXMatrix = MakeRotateXMatrix(uv.rotate.x);
-	//Matrix4x4 rotateYMatrix = MakeRotateYMatrix(uv.rotate.y);
-	Matrix4x4 rotateZMatrix = MakeRotateZMatrix(uv.rotate.z);
-	//Matrix4x4 rotationMatrix = Multiply(Multiply(rotateXMatrix, rotateYMatrix), rotateZMatrix);
-	Matrix4x4 translateMatrix = MakeTranslateMatrix(uv.translate);
-	Matrix4x4 uvTransform = Multiply(Multiply(scaleMatrix, rotateZMatrix), translateMatrix);
-	return uvTransform;
-}
-
-Matrix4x4 MakePerspectiveFovMatrix(float fovY, float aspectRatio, float nearClip, float farClip) {
-	Matrix4x4 result;
-	float f = tanf(fovY / 2.0f);
-	float cotangent = 1.0f / f;
-	result.m[0][0] = cotangent / aspectRatio;
-	result.m[0][1] = 0;
-	result.m[0][2] = 0;
-	result.m[0][3] = 0;
-	result.m[1][0] = 0;
-	result.m[1][1] = cotangent;
-	result.m[1][2] = 0;
-	result.m[1][3] = 0;
-	result.m[2][0] = 0;
-	result.m[2][1] = 0;
-	result.m[2][2] = (farClip) / (farClip - nearClip);
-	result.m[2][3] = 1;
-	result.m[3][0] = 0;
-	result.m[3][1] = 0;
-	result.m[3][2] = (farClip * (-1 * nearClip)) / (farClip - nearClip);
-	result.m[3][3] = 0;
-	return result;
-}
-
-Matrix4x4 MakeOrthographicMatrix(float left, float top, float right, float bottom, float nearClip, float farClip) {
-	Matrix4x4 result;
-	result.m[0][0] = 2.0f / (right - left);
-	result.m[0][1] = 0;
-	result.m[0][2] = 0;
-	result.m[0][3] = 0;
-	result.m[1][0] = 0;
-	result.m[1][1] = 2.0f / (top - bottom);
-	result.m[1][2] = 0;
-	result.m[1][3] = 0;
-	result.m[2][0] = 0;
-	result.m[2][1] = 0;
-	result.m[2][2] = 1.0f / (farClip - nearClip);
-	result.m[2][3] = 0;
-	result.m[3][0] = (right + left) / (left - right);
-	result.m[3][1] = (top + bottom) / (bottom - top);
-	result.m[3][2] = (nearClip) / (nearClip - farClip);
-	result.m[3][3] = 1;
-	return result;
-}
-
-Matrix4x4 Inverse(Matrix4x4 m) {
-	Matrix4x4 inverse;
-
-	float determinant =
-
-		(m.m[0][0] * m.m[1][1] * m.m[2][2] * m.m[3][3]) +
-		(m.m[0][0] * m.m[1][2] * m.m[2][3] * m.m[3][1]) +
-		(m.m[0][0] * m.m[1][3] * m.m[2][1] * m.m[3][2]) -
-
-		(m.m[0][0] * m.m[1][3] * m.m[2][2] * m.m[3][1]) -
-		(m.m[0][0] * m.m[1][2] * m.m[2][1] * m.m[3][3]) -
-		(m.m[0][0] * m.m[1][1] * m.m[2][3] * m.m[3][2]) -
-
-		(m.m[0][1] * m.m[1][0] * m.m[2][2] * m.m[3][3]) -
-		(m.m[0][2] * m.m[1][0] * m.m[2][3] * m.m[3][1]) -
-		(m.m[0][3] * m.m[1][0] * m.m[2][1] * m.m[3][2]) +
-
-		(m.m[0][3] * m.m[1][0] * m.m[2][2] * m.m[3][1]) +
-		(m.m[0][2] * m.m[1][0] * m.m[2][1] * m.m[3][3]) +
-		(m.m[0][1] * m.m[1][0] * m.m[2][3] * m.m[3][2]) +
-
-		(m.m[0][1] * m.m[1][2] * m.m[2][0] * m.m[3][3]) +
-		(m.m[0][2] * m.m[1][3] * m.m[2][0] * m.m[3][1]) +
-		(m.m[0][3] * m.m[1][1] * m.m[2][0] * m.m[3][2]) -
-
-		(m.m[0][3] * m.m[1][2] * m.m[2][0] * m.m[3][1]) -
-		(m.m[0][2] * m.m[1][1] * m.m[2][0] * m.m[3][3]) -
-		(m.m[0][1] * m.m[1][3] * m.m[2][0] * m.m[3][2]) -
-
-		(m.m[0][1] * m.m[1][2] * m.m[2][3] * m.m[3][0]) -
-		(m.m[0][2] * m.m[1][3] * m.m[2][1] * m.m[3][0]) -
-		(m.m[0][3] * m.m[1][1] * m.m[2][2] * m.m[3][0]) +
-
-		(m.m[0][3] * m.m[1][2] * m.m[2][1] * m.m[3][0]) +
-		(m.m[0][2] * m.m[1][1] * m.m[2][3] * m.m[3][0]) +
-		(m.m[0][1] * m.m[1][3] * m.m[2][2] * m.m[3][0]);
-
-
-	float invDet = (1.0f / fabsf(determinant));
-
-	// row 0
-	inverse.m[0][0] = invDet * ((m.m[1][1] * m.m[2][2] * m.m[3][3]) + (m.m[1][2] * m.m[2][3] * m.m[3][1]) + (m.m[1][3] * m.m[2][1] * m.m[3][2]) -
-		(m.m[1][3] * m.m[2][2] * m.m[3][1]) - (m.m[1][2] * m.m[2][1] * m.m[3][3]) - (m.m[1][1] * m.m[2][3] * m.m[3][2]));
-
-	inverse.m[0][1] = invDet * (-(m.m[0][1] * m.m[2][2] * m.m[3][3]) - (m.m[0][2] * m.m[2][3] * m.m[3][1]) - (m.m[0][3] * m.m[2][1] * m.m[3][2]) +
-		(m.m[0][3] * m.m[2][2] * m.m[3][1]) + (m.m[0][2] * m.m[2][1] * m.m[3][3]) + (m.m[0][1] * m.m[2][3] * m.m[3][2]));
-
-	inverse.m[0][2] = invDet * ((m.m[0][1] * m.m[1][2] * m.m[3][3]) + (m.m[0][2] * m.m[1][3] * m.m[3][1]) + (m.m[0][3] * m.m[1][1] * m.m[3][2]) -
-		(m.m[0][3] * m.m[1][2] * m.m[3][1]) - (m.m[0][2] * m.m[1][1] * m.m[3][3]) - (m.m[0][1] * m.m[1][3] * m.m[3][2]));
-
-	inverse.m[0][3] = invDet * (-(m.m[0][1] * m.m[1][2] * m.m[2][3]) - (m.m[0][2] * m.m[1][3] * m.m[2][1]) - (m.m[0][3] * m.m[1][1] * m.m[2][2]) +
-		(m.m[0][3] * m.m[1][2] * m.m[2][1]) + (m.m[0][2] * m.m[1][1] * m.m[2][3]) + (m.m[0][1] * m.m[1][3] * m.m[2][2]));
-
-	// row 1
-	inverse.m[1][0] = invDet * (-(m.m[1][0] * m.m[2][2] * m.m[3][3]) - (m.m[1][2] * m.m[2][3] * m.m[3][0]) - (m.m[1][3] * m.m[2][0] * m.m[3][2]) +
-		(m.m[1][3] * m.m[2][2] * m.m[3][0]) + (m.m[1][2] * m.m[2][0] * m.m[3][3]) + (m.m[1][0] * m.m[2][3] * m.m[3][2]));
-
-	inverse.m[1][1] = invDet * ((m.m[0][0] * m.m[2][2] * m.m[3][3]) + (m.m[0][2] * m.m[2][3] * m.m[3][0]) + (m.m[0][3] * m.m[2][0] * m.m[3][2]) -
-		(m.m[0][3] * m.m[2][2] * m.m[3][0]) - (m.m[0][2] * m.m[2][0] * m.m[3][3]) - (m.m[0][0] * m.m[2][3] * m.m[3][2]));
-
-	inverse.m[1][2] = invDet * (-(m.m[0][0] * m.m[1][2] * m.m[3][3]) - (m.m[0][2] * m.m[1][3] * m.m[3][0]) - (m.m[0][3] * m.m[1][0] * m.m[3][2]) +
-		(m.m[0][3] * m.m[1][2] * m.m[3][0]) + (m.m[0][2] * m.m[1][0] * m.m[3][3]) + (m.m[0][0] * m.m[1][3] * m.m[3][2]));
-
-	inverse.m[1][3] = invDet * ((m.m[0][0] * m.m[1][2] * m.m[2][3]) + (m.m[0][2] * m.m[1][3] * m.m[2][0]) + (m.m[0][3] * m.m[1][0] * m.m[2][2]) -
-		(m.m[0][3] * m.m[1][2] * m.m[2][0]) - (m.m[0][2] * m.m[1][0] * m.m[2][3]) - (m.m[0][0] * m.m[1][3] * m.m[2][2]));
-
-	// row 2
-	inverse.m[2][0] = invDet * ((m.m[1][0] * m.m[2][1] * m.m[3][3]) + (m.m[1][1] * m.m[2][3] * m.m[3][0]) + (m.m[1][3] * m.m[2][0] * m.m[3][1]) -
-		(m.m[1][3] * m.m[2][1] * m.m[3][0]) - (m.m[1][1] * m.m[2][0] * m.m[3][3]) - (m.m[1][0] * m.m[2][3] * m.m[3][1]));
-
-	inverse.m[2][1] = invDet * (-(m.m[0][0] * m.m[2][1] * m.m[3][3]) - (m.m[0][1] * m.m[2][3] * m.m[3][0]) - (m.m[0][3] * m.m[2][0] * m.m[3][1]) +
-		(m.m[0][3] * m.m[2][1] * m.m[3][0]) + (m.m[0][1] * m.m[2][0] * m.m[3][3]) + (m.m[0][0] * m.m[2][3] * m.m[3][1]));
-
-	inverse.m[2][2] = invDet * ((m.m[0][0] * m.m[1][1] * m.m[3][3]) + (m.m[0][1] * m.m[1][3] * m.m[3][0]) + (m.m[0][3] * m.m[1][0] * m.m[3][1]) -
-		(m.m[0][3] * m.m[1][1] * m.m[3][0]) - (m.m[0][1] * m.m[1][0] * m.m[3][3]) - (m.m[0][0] * m.m[1][3] * m.m[3][1]));
-
-	inverse.m[2][3] = invDet * (-(m.m[0][0] * m.m[1][1] * m.m[2][3]) - (m.m[0][1] * m.m[1][3] * m.m[2][0]) - (m.m[0][3] * m.m[1][0] * m.m[2][1]) +
-		(m.m[0][3] * m.m[1][1] * m.m[2][0]) + (m.m[0][1] * m.m[1][0] * m.m[2][3]) + (m.m[0][0] * m.m[1][3] * m.m[2][1]));
-
-	// row 3
-	inverse.m[3][0] = invDet * (-(m.m[1][0] * m.m[2][1] * m.m[3][2]) - (m.m[1][1] * m.m[2][2] * m.m[3][0]) - (m.m[1][2] * m.m[2][0] * m.m[3][1]) +
-		(m.m[1][2] * m.m[2][1] * m.m[3][0]) + (m.m[1][1] * m.m[2][0] * m.m[3][2]) + (m.m[1][0] * m.m[2][2] * m.m[3][1]));
-
-	inverse.m[3][1] = invDet * ((m.m[0][0] * m.m[2][1] * m.m[3][2]) + (m.m[0][1] * m.m[2][2] * m.m[3][0]) + (m.m[0][2] * m.m[2][0] * m.m[3][1]) -
-		(m.m[0][2] * m.m[2][1] * m.m[3][0]) - (m.m[0][1] * m.m[2][0] * m.m[3][2]) - (m.m[0][0] * m.m[2][2] * m.m[3][1]));
-
-	inverse.m[3][2] = invDet * (-(m.m[0][0] * m.m[1][1] * m.m[3][2]) - (m.m[0][1] * m.m[1][2] * m.m[3][0]) - (m.m[0][2] * m.m[1][0] * m.m[3][1]) +
-		(m.m[0][2] * m.m[1][1] * m.m[3][0]) + (m.m[0][1] * m.m[1][0] * m.m[3][2]) + (m.m[0][0] * m.m[1][2] * m.m[3][1]));
-
-	inverse.m[3][3] = invDet * ((m.m[0][0] * m.m[1][1] * m.m[2][2]) + (m.m[0][1] * m.m[1][2] * m.m[2][0]) + (m.m[0][2] * m.m[1][0] * m.m[2][1]) -
-		(m.m[0][2] * m.m[1][1] * m.m[2][0]) - (m.m[0][1] * m.m[1][0] * m.m[2][2]) - (m.m[0][0] * m.m[1][2] * m.m[2][1]));
-
-	return inverse;
-}
-
-Matrix4x4 MakeBillboardWorld(const Vector3& scale, const Vector3& rotate, const Vector3& translate, const Matrix4x4& billboard, bool useBillboard) {
-	Matrix4x4 scaleMat = MakeScaleMatrix(scale);
-	
-	// local spin (spin in place)
-	Matrix4x4 rotX = MakeRotateXMatrix(rotate.x);
-	Matrix4x4 rotY = MakeRotateYMatrix(rotate.y);
-	Matrix4x4 rotZ = MakeRotateZMatrix(rotate.z);
-	Matrix4x4 localRot = Multiply(rotX, Multiply(rotY, rotZ));
-
-	Matrix4x4 translateMat = MakeTranslateMatrix(translate);
-	
-	if (useBillboard) {
-		// Scale -> LocalRotation -> Billboard -> Translate
-		return Multiply(Multiply(Multiply(scaleMat, localRot), billboard), translateMat);
-	}
-	return MakeAffineMatrix(scale, rotate, translate);
-}
-
-Vector4 Transform(const Vector4& v, const Matrix4x4& m) {
-	Vector4 result;
-	result.x = v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0] + 1.0f * m.m[3][0];
-	result.y = v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1] + 1.0f * m.m[3][1];
-	result.z = v.x * m.m[0][2] + v.y * m.m[1][2] + v.z * m.m[2][2] + 1.0f * m.m[3][2];
-
-	result.w = v.x * m.m[0][3] + v.y * m.m[1][3] + v.z * m.m[2][3] + 1.0f * m.m[3][3];
-	//assert(w != 0.0f);
-	result.x /= result.w;
-	result.y /= result.w;
-	result.z /= result.w;
-
-	return result;
-}
-
 Particle MakeNewParticle(std::mt19937& randomEngine, const Vector3& translate, const Vector4& baseColor) {
 	std::uniform_real_distribution<float> distribution(-1.0f, 1.0f);
 	Vector3 randomTranslate{ distribution(randomEngine), distribution(randomEngine), distribution(randomEngine) };
@@ -1080,6 +622,16 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	dxCommon = new DirectXCommon();
 	dxCommon->Initialize(winApp);
 
+	TextureManager::GetInstance()->Initialize(dxCommon);
+
+	SpriteCommon* spriteCommon = new SpriteCommon();
+	spriteCommon->Initialize(dxCommon);
+
+	Sprite* sprite = new Sprite();
+	sprite->Initialize(spriteCommon, "Resources/uvChecker.png");
+
+	
+
 	///-----SOUND DATA---------
 	ComPtr<IXAudio2> xAudio2;
 	IXAudio2MasteringVoice* masterVoice = nullptr;
@@ -1220,62 +772,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	descriptionRootSignature.pParameters = rootParameters;
 	descriptionRootSignature.NumParameters = _countof(rootParameters);
 
-	//---------------------------------------------------------
-	//	Particle Root Signature
-	//----------------------------------------------------------
-	D3D12_DESCRIPTOR_RANGE particleRangeVS[1] = {};
-	particleRangeVS[0].BaseShaderRegister = 0;
-	particleRangeVS[0].NumDescriptors = 1;
-	particleRangeVS[0].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-	particleRangeVS[0].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-	D3D12_DESCRIPTOR_RANGE particleRangePS[1] = {};
-	particleRangePS[0].BaseShaderRegister = 0;
-	particleRangePS[0].NumDescriptors = 1;
-	particleRangePS[0].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-	particleRangePS[0].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-	D3D12_ROOT_PARAMETER particleRootParams[3] = {};
-	// [0] VS : StructuredBuffer<<TransformationMatrix> t0
-	particleRootParams[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-	particleRootParams[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-	particleRootParams[0].DescriptorTable.pDescriptorRanges = particleRangeVS;
-	particleRootParams[0].DescriptorTable.NumDescriptorRanges = 1;
-	// [1] PS : Material CBV b0
-	particleRootParams[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-	particleRootParams[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-	particleRootParams[1].Descriptor.ShaderRegister = 0;
-	// [2] PS Texture t0
-	particleRootParams[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-	particleRootParams[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-	particleRootParams[2].DescriptorTable.pDescriptorRanges = particleRangePS;
-	particleRootParams[2].DescriptorTable.NumDescriptorRanges = 1;
-
-	D3D12_STATIC_SAMPLER_DESC particleSamplers[1] = {};
-	particleSamplers[0].Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
-	particleSamplers[0].AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-	particleSamplers[0].AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-	particleSamplers[0].AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-	particleSamplers[0].ComparisonFunc = D3D12_COMPARISON_FUNC_NEVER;
-	particleSamplers[0].MaxLOD = D3D12_FLOAT32_MAX;
-	particleSamplers[0].ShaderRegister = 0;
-	particleSamplers[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-
-	D3D12_ROOT_SIGNATURE_DESC particleRootSigDesc{};
-	particleRootSigDesc.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
-	particleRootSigDesc.pParameters = particleRootParams;
-	particleRootSigDesc.NumParameters = _countof(particleRootParams);
-	particleRootSigDesc.pStaticSamplers = particleSamplers;
-	particleRootSigDesc.NumStaticSamplers = _countof(particleSamplers);
-
-	ID3DBlob* particleSigBlob = nullptr;
-	ID3DBlob* particleErrBlob = nullptr;
-	hr = D3D12SerializeRootSignature(&particleRootSigDesc, D3D_ROOT_SIGNATURE_VERSION_1, &particleSigBlob, &particleErrBlob);
-	assert(SUCCEEDED(hr));
-
-	//Microsoft::WRL::ComPtr<ID3D12RootSignature> particleRootSignature;
-	hr = dxCommon->GetDevice()->CreateRootSignature(0, particleSigBlob->GetBufferPointer(), particleSigBlob->GetBufferSize(), IID_PPV_ARGS(&dxCommon->particleRootSignature));
-	assert(SUCCEEDED(hr));
+	
 	 
 	//----------------------------------------------------------
 	// Line Vertex buffer
@@ -1352,22 +849,22 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	//---------------------------------------------------------
 
-	//Index (combine 2 triangles)
-	Microsoft::WRL::ComPtr<ID3D12Resource> indexResourceSprite = dxCommon->CreateBufferResource(sizeof(uint32_t) * 6);
-	indexResourceSprite->SetName(L"indexResourceSprite");
-	D3D12_INDEX_BUFFER_VIEW indexBufferViewSprite{};
-	indexBufferViewSprite.BufferLocation = indexResourceSprite->GetGPUVirtualAddress();
-	indexBufferViewSprite.SizeInBytes = sizeof(uint32_t) * 6;
-	indexBufferViewSprite.Format = DXGI_FORMAT_R32_UINT;
-	
-	uint32_t* indexDataSprite = nullptr;
-	indexResourceSprite->Map(0, nullptr, reinterpret_cast<void**>(&indexDataSprite));
-	indexDataSprite[0] = 0;
-	indexDataSprite[1] = 1;
-	indexDataSprite[2] = 2;
-	indexDataSprite[3] = 1;
-	indexDataSprite[4] = 3;
-	indexDataSprite[5] = 2;
+	////Index (combine 2 triangles)
+	//Microsoft::WRL::ComPtr<ID3D12Resource> indexResourceSprite = dxCommon->CreateBufferResource(sizeof(uint32_t) * 6);
+	//indexResourceSprite->SetName(L"indexResourceSprite");
+	//D3D12_INDEX_BUFFER_VIEW indexBufferViewSprite{};
+	//indexBufferViewSprite.BufferLocation = indexResourceSprite->GetGPUVirtualAddress();
+	//indexBufferViewSprite.SizeInBytes = sizeof(uint32_t) * 6;
+	//indexBufferViewSprite.Format = DXGI_FORMAT_R32_UINT;
+	//
+	//uint32_t* indexDataSprite = nullptr;
+	//indexResourceSprite->Map(0, nullptr, reinterpret_cast<void**>(&indexDataSprite));
+	//indexDataSprite[0] = 0;
+	//indexDataSprite[1] = 1;
+	//indexDataSprite[2] = 2;
+	//indexDataSprite[3] = 1;
+	//indexDataSprite[4] = 3;
+	//indexDataSprite[5] = 2;
 	
 	//WVP Resource (For use for one size)
 	Microsoft::WRL::ComPtr<ID3D12Resource> wvpResource = dxCommon->CreateBufferResource(sizeof(TransformationMatrix));
@@ -1395,8 +892,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	materialResourceSprite->Map(0, nullptr, reinterpret_cast<void**>(&materialSpriteData));
 	materialSpriteData->color = { 1.0f, 1.0f, 1.0f, 1.0f }; //Lighting color
 	materialSpriteData->enableLighting = 0;
-	materialSpriteData->lightingMode = 1;
-	materialSpriteData->halfLambertPower = 2.0f;
+	//materialSpriteData->lightingMode = 1;
+	//materialSpriteData->halfLambertPower = 2.0f;
 	//materialSpriteData->uvTransform = {
 	//	 1.0f, 1.0f, 1.0f,
 	//	 0.0f, 0.0f, 0.0f,
@@ -1474,7 +971,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	///	particles[index].transform.translate = { distribution(randomEngine), distribution(randomEngine), distribution(randomEngine) };
 	///	particles[index].velocity = { distribution(randomEngine), distribution(randomEngine), distribution(randomEngine) };
 	///}
-
+	AccelerationField accelerationField;
+	accelerationField.acceleration = { 15.0f, 0.0f, 0.0f };
+	accelerationField.area.min = { -1.0f, -1.0f, -1.0f };
+	accelerationField.area.max = { 1.0f, 1.0f, 1.0f };
 
 	Microsoft::WRL::ComPtr<ID3D12Resource> instanceWVPResource =
 		dxCommon->CreateBufferResource(sizeof(ParticleForGPU) * kNumInstanceMax);
@@ -1652,8 +1152,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	vertexResourceDesc.SampleDesc.Count = 1;
 	vertexResourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
 
-	///////
-	Microsoft::WRL::ComPtr<ID3D12Resource> vertexResourceSprite = dxCommon->CreateBufferResource(sizeof(VertexData) * 6);
+	///////  vertexResourceSprite
+	/*Microsoft::WRL::ComPtr<ID3D12Resource> vertexResourceSprite = dxCommon->CreateBufferResource(sizeof(VertexData) * 6);
 	vertexResourceSprite->SetName(L"vertexResourceSprite");
 
 	D3D12_VERTEX_BUFFER_VIEW vertexBufferViewSprite{};
@@ -1697,16 +1197,23 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	vertexDataSprite[5].texcoord = { 1.0f, 1.0f };
 	vertexDataSprite[5].normal.x = vertexDataSprite[5].position.x;
 	vertexDataSprite[5].normal.y = vertexDataSprite[5].position.y;
-	vertexDataSprite[5].normal.z = vertexDataSprite[5].position.z;
+	vertexDataSprite[5].normal.z = vertexDataSprite[5].position.z;*/
 
-	////transform 
-	Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResourceSprite = dxCommon->CreateBufferResource(sizeof(TransformationMatrix));
-	transformationMatrixResourceSprite->SetName(L"transformationMatrixResourceSprite");
-	Matrix4x4* transformationMatrixDataSprite = nullptr;
-	transformationMatrixResourceSprite->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixDataSprite));
-	*transformationMatrixDataSprite = MakeIdentity4x4(*transformationMatrixDataSprite);
+	//////transform 
+	//Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResourceSprite = dxCommon->CreateBufferResource(sizeof(TransformationMatrix));
+	//transformationMatrixResourceSprite->SetName(L"transformationMatrixResourceSprite");
+	//Matrix4x4* transformationMatrixDataSprite = nullptr;
+	//transformationMatrixResourceSprite->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixDataSprite));
+	//*transformationMatrixDataSprite = MakeIdentity4x4(*transformationMatrixDataSprite);
 
-	WorldTransform transformSprite{ { 1.0f, 1.0f, 1.0f}, { 0.0f, 0.0f, 0.0f }, {0.0f, 0.0f, 0.0f} };
+	//WorldTransform transformSprite{ { 1.0f, 1.0f, 1.0f}, { 0.0f, 0.0f, 0.0f }, {0.0f, 0.0f, 0.0f} };
+
+	std::vector<Sprite*> sprites;
+	for (uint32_t i = 0; i < 5; ++i) {
+		Sprite* sprite = new Sprite();
+		sprite->Initialize(spriteCommon, "Resources/uvChecker.png");
+		sprites.push_back(sprite);
+	}
 
 	//-------------------Make model data *start*
 
@@ -1894,7 +1401,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	////////////////-----------------------------------------------
 
 	dxCommon->ExecuteAndWait();
-	
+	TextureManager::GetInstance()->ReleaseIntermediateResources();
 
 	//Log("Complete create D3D12Device!!!\n");
 
@@ -1913,8 +1420,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		if (input->TriggerKey(DIK_0)) {
 			OutputDebugStringA("Hit 0\n");
 		}
+		//============================================================
 		
-
+		
 		//camera
 		Matrix4x4 viewMatrix;
 		Matrix4x4 cameraMatrix;
@@ -1951,14 +1459,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		// === Update ===
 		//transform.rotate.y += 0.03f;  
 
-		Matrix4x4 viewMatrixSprite;
-		MakeIdentity4x4(viewMatrixSprite);
+		//Matrix4x4 viewMatrixSprite;
+		//MakeIdentity4x4(viewMatrixSprite);
 
-		////WVP Matrix を作って書き込む
-		Matrix4x4 worldMatrixSprite = MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
-		Matrix4x4 projectionMatrixSprite = MakeOrthographicMatrix(0.0f, 0.0f, float(kClientWidth), float(kClientHeight), 0.0f, 100.0f);
-		Matrix4x4 worldViewProjectionMatrixSprite = Multiply(worldMatrixSprite, Multiply(viewMatrixSprite, projectionMatrixSprite));
-		*transformationMatrixDataSprite = worldViewProjectionMatrixSprite;
+		//////WVP Matrix を作って書き込む
+		//Matrix4x4 worldMatrixSprite = MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
+		//Matrix4x4 projectionMatrixSprite = MakeOrthographicMatrix(0.0f, 0.0f, float(kClientWidth), float(kClientHeight), 0.0f, 100.0f);
+		//Matrix4x4 worldViewProjectionMatrixSprite = Multiply(worldMatrixSprite, Multiply(viewMatrixSprite, projectionMatrixSprite));
+		//*transformationMatrixDataSprite = worldViewProjectionMatrixSprite;
 
 		
 
@@ -1974,7 +1482,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		}
 		
 		//UV Transform
-		
 		materialSpriteData->uvTransform = MakeUVTransformMatrix(uvTransformSprite);
 
 
@@ -2096,7 +1603,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			}
 		}
 		
-		////////
+		////////  
+
+		//if (IsCollision(accelerationField.area, (*particleIterator).transform.translate)) {
+		//	(*particleIterator).velocity += accelerationField.acceleration * kDeltaTime;
+		//}
 
 #ifdef USE_IMGUI
 			ImGui_ImplDX12_NewFrame();
@@ -2120,18 +1631,57 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			ImGui::Begin("Sprite and Model Editor");
 			ImGui::Checkbox("Enable Sprite", &showSprite);
 			// --------- Sprite (visible when enabled) -------
-			if (showSprite) {
-				ImGui::Text("2D Sprite");
-				ImGui::DragFloat3("Scale", &transformSprite.scale.x, 0.01f, 0.1f, 10.0f);
-				ImGui::DragFloat3("Rotation", &transformSprite.rotate.x, 0.03f, -10.0f, 10.0f);
+			if (showSprite && !sprites.empty()) {
+
+				ImGui::Text("2D Sprite (applies to all)");
+				Vector4 color = sprites[0]->GetColor();
+				Vector2 size = sprites[0]->GetSize();
+				float rotation = sprites[0]->GetRotation();
+				Vector2 position = sprites[0]->GetPosition();
+				Vector2 anchor = sprites[0]->GetAnchorPoint();
+				Vector2 textureLeftTop = sprites[0]->GetTextureLeftTop();
+				Vector2 textureSize = sprites[0]->GetTextureSize();
+				bool isFlipX = sprites[0]->GetFlipX();
+				bool isFlipY = sprites[0]->GetFlipY();
+
+				ImGui::ColorEdit4("Color", &color.x);
+				ImGui::DragFloat2("Size", &size.x, 1.0f, 1.0f, 1280.0f);
+				ImGui::SliderAngle("Rotation (Z)", &rotation);
+				ImGui::DragFloat2("Position", &position.x, 1.0f, -1000.0f, 2000.0f);
+				ImGui::DragFloat2("AnchorPoint", &anchor.x, 0.1f, -2.0f, 2.0f);
+				ImGui::DragFloat2("Texture Left Top", &textureLeftTop.x, 1.0f, -1000.0f, 1000.0f);
+				ImGui::DragFloat2("Texture Size", &textureSize.x, 1.0f, 0.0f, 1000.0f);
+				ImGui::Checkbox("Flip X", &isFlipX);
+				ImGui::Checkbox("Flip Y", &isFlipY);
+				
 				if (ImGui::Button("Reset Transform")) {
-					transformSprite = { {1,1,1}, {0,0,0}, {0,0,0} };
+					size = { 640.0f, 360.0f };
+					rotation = 0.0f;
+					position = { 0.0f, 0.0f };
+					color = { 1.0f, 1.0f, 1.0f, 1.0f };
+					anchor = { 0.0f, 0.0f };
+					textureLeftTop = { 0.0f, 0.0f };
+					textureSize = { 512.0f, 512.0f };
+					isFlipX = false;
+					isFlipY = false;
+				}
+
+				for (uint32_t i = 0; i < sprites.size(); ++i) {
+					sprites[i]->SetSize(size);
+					sprites[i]->SetRotation(rotation);
+					sprites[i]->SetPosition(position);
+					sprites[i]->SetColor(color);
+					sprites[i]->SetAnchorPoint(anchor);
+					sprites[i]->SetTextureLeftTop(textureLeftTop);
+					sprites[i]->SetTextureSize(textureSize);
+					sprites[i]->SetFlipX(isFlipX);
+					sprites[i]->SetFlipY(isFlipY);
 				}
 			}
 			ImGui::Separator();
 			// ----- Model 1 (always visible) -----
 			ImGui::Checkbox("Enable Model 1 (Lighting)", &showModel1);
-
+			
 			if (showModel1) {
 				ImGui::PushID(0);
 				ImGui::Text("Model 1");
@@ -2354,6 +1904,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			dxCommon->PreDraw();
 
 			ID3D12GraphicsCommandList* cmd = dxCommon->GetCommandList();
+			
+
+			//spriteCommon->CommonDrawingSettings();
 
 			assert(dxCommon->rootSignature);
 			assert(dxCommon->particleRootSignature);
@@ -2379,7 +1932,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				cmd->SetGraphicsRootSignature(dxCommon->rootSignature.Get());
 				cmd->SetPipelineState(dxCommon->graphicsPipelineStates[currentBlendMode].Get());
 
-				cmd->SetGraphicsRootConstantBufferView(1, materialResourceSprite->GetGPUVirtualAddress());
+				cmd->SetGraphicsRootConstantBufferView(1, sprite->GetMaterialResource()->GetGPUVirtualAddress());
 				cmd->SetGraphicsRootConstantBufferView(3, materialResourceLight->GetGPUVirtualAddress());
 				
 				int idx = selectModel[0];
@@ -2403,7 +1956,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				cmd->SetPipelineState(dxCommon->particlePipelineStates[currentBlendMode].Get());
 				
 				cmd->SetGraphicsRootDescriptorTable(0, instancingSrvHandleGPU);
-				cmd->SetGraphicsRootConstantBufferView(1, materialResourceSprite->GetGPUVirtualAddress());
+				cmd->SetGraphicsRootConstantBufferView(1, sprite->GetMaterialResource()->GetGPUVirtualAddress());
 
 				int idx = selectModel[1];
 				if (modelData[idx].vertices.size() > 0 && modelVertexResources[idx]) {
@@ -2414,19 +1967,28 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				}
 			}
 			// Switch back to Object3d for sprite
+
+			//spriteCommon->CommonDrawingSettings();
+
 			cmd->SetGraphicsRootSignature(dxCommon->rootSignature.Get());
 			cmd->SetPipelineState(dxCommon->graphicsPipelineStates[currentBlendMode].Get());
-			cmd->SetGraphicsRootConstantBufferView(1, materialResourceSprite->GetGPUVirtualAddress());
+			cmd->SetGraphicsRootConstantBufferView(1, sprite->GetMaterialResource()->GetGPUVirtualAddress());
 			cmd->SetGraphicsRootConstantBufferView(3, materialResourceLight->GetGPUVirtualAddress());
 
 			//// 3. Draw Sprite - Orthographic (2D overlay)
 			if (showSprite) {
-				cmd->SetGraphicsRootConstantBufferView(0, transformationMatrixResourceSprite->GetGPUVirtualAddress());
-				cmd->SetGraphicsRootDescriptorTable(2, textureHandles[modelTexture[0][selectModel[0]]]);
-				cmd->IASetVertexBuffers(0, 1, &vertexBufferViewSprite);
-				cmd->IASetIndexBuffer(&indexBufferViewSprite);
-				cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-				cmd->DrawInstanced(6, 1, 0, 0);
+				//cmd->SetGraphicsRootConstantBufferView(0, transformationMatrixResourceSprite->GetGPUVirtualAddress());
+				//cmd->SetGraphicsRootDescriptorTable(2, textureHandles[modelTexture[0][selectModel[0]]]);
+				//cmd->IASetVertexBuffers(0, 1, &vertexBufferViewSprite);
+				//cmd->IASetIndexBuffer(&indexBufferViewSprite);
+				//cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+				//cmd->DrawInstanced(6, 1, 0, 0);
+				spriteCommon->CommonDrawSettings();
+				for (uint32_t i = 0; i < 5; ++i) {
+					sprites[i]->Update();
+					sprites[i]->SetTexture(textureHandles[0]);
+					sprites[i]->Draw();
+				}
 			}
 
 			//////////////////////////cmd->SetGraphicsRootSignature(lineRootSignature.Get());
@@ -2473,9 +2035,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	for (int i = 0; i < 2; ++i)
 		modelWVPResource[i].Reset();
 
-	vertexResourceSprite.Reset();
-	indexResourceSprite.Reset();
-	transformationMatrixResourceSprite.Reset();
+	//vertexResourceSprite.Reset();
+	//indexResourceSprite.Reset();
+	//transformationMatrixResourceSprite.Reset();
 	wvpResource.Reset();
 	materialResource.Reset();
 	materialResourceSprite.Reset();
@@ -2522,7 +2084,13 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	CoUninitialize();
 	CloseWindow(winApp->GetHwnd());
 
+	TextureManager::GetInstance()->Finalize();
+	for (uint32_t i = 0; i < 5; ++i) {
+		delete sprites[i];
+	}
 	delete input;
+	delete sprite;
+	delete spriteCommon;
 	delete dxCommon;
 	delete winApp;
 
