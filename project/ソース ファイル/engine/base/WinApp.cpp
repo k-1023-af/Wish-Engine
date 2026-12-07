@@ -9,7 +9,6 @@
 #pragma comment(lib, "winmm.lib")
 
 
-
 LRESULT CALLBACK WinApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
 	if (ImGui_ImplWin32_WndProcHandler(hwnd, msg, wparam, lparam)) {
 		return true;
@@ -66,7 +65,6 @@ void WinApp::Initialize() {
 	//spriteCommon->Initialize(dxCommon);
 
 	
-
 
 #pragma endregion
 }

@@ -6,18 +6,18 @@
 #include <fstream>
 #include <sstream>
 #include <chrono>
+#include <vector>
+#include <xaudio2.h>
+#include <random>
+#include <numbers>
 //#include <d3d12.h>
 //#include <dxgi1_6.h>
 //#include <cassert>
-#include <vector>
 //#include <strsafe.h>
 //#include <dbghelp.h>
 //#include <dxgidebug.h>
 //#include <dxcapi.h>
 //#include <cmath>
-#include <xaudio2.h>
-#include <random>
-#include <numbers>
 
 //#define DIRECTINPUT_VERSION	0x800
 //#include <dinput.h>
@@ -32,6 +32,8 @@
 #include "ヘッダー ファイル/engine/math/Function.h"
 #include "ヘッダー ファイル/engine/2d/SpriteCommon.h"
 #include "ヘッダー ファイル/engine/2d/Sprite.h"
+#include "ヘッダー ファイル/engine/3d/Object3dCommon.h"
+#include "ヘッダー ファイル/engine/3d/Object3d.h"
 
 #include "externals/DirectXTex/DirectXTex.h"
 #include "externals/DirectXTex/d3dx12.h"
@@ -599,6 +601,10 @@ DirectX::ScratchImage LoadTexture(const std::string& filePath) {
 	return mipImages;
 }
 
+//===========================================================================================================================================================
+// WinMain Start
+//==========================================================================================================================================================
+
 int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	//assert(false && "assertのテストだよ");
@@ -607,6 +613,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	CoInitializeEx(0, COINIT_MULTITHREADED);
 
+#pragma region
 	WinApp* winApp = nullptr;
 	winApp = new WinApp();
 	winApp->Initialize();
@@ -630,7 +637,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	Sprite* sprite = new Sprite();
 	sprite->Initialize(spriteCommon, "Resources/uvChecker.png");
 
+	Object3dCommon* object3dCommon = nullptr;
+	object3dCommon = new Object3dCommon();
+	object3dCommon->Initialize(dxCommon);
+
+	Object3d* object3d =  new Object3d();
+	object3d->Initialize(object3dCommon, "Resources/uvChecker.png");
 	
+#pragma endregion
 
 	///-----SOUND DATA---------
 	ComPtr<IXAudio2> xAudio2;
@@ -1405,6 +1419,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	//Log("Complete create D3D12Device!!!\n");
 
+
+	//=========================================================================================================================================================
+	// Update Loop Start
+	//=========================================================================================================================================================
+
 	MSG msg{};
 	while (msg.message != WM_QUIT) {
 		if (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE)) {
@@ -1900,13 +1919,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 			ImGui::Render();
 #endif
+		//================================================================================================================================================
+		// Draw Start
+		//================================================================================================================================================
 
 			dxCommon->PreDraw();
 
 			ID3D12GraphicsCommandList* cmd = dxCommon->GetCommandList();
 			
 
-			//spriteCommon->CommonDrawingSettings();
 
 			assert(dxCommon->rootSignature);
 			assert(dxCommon->particleRootSignature);
@@ -1935,6 +1956,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				cmd->SetGraphicsRootConstantBufferView(1, sprite->GetMaterialResource()->GetGPUVirtualAddress());
 				cmd->SetGraphicsRootConstantBufferView(3, materialResourceLight->GetGPUVirtualAddress());
 				
+				object3dCommon->CommonDrawSettings();
+
 				int idx = selectModel[0];
 				if (modelData[idx].vertices.size() > 0 && modelVertexResources[idx]) {
 					cmd->SetGraphicsRootConstantBufferView(0, modelWVPResource[0]->GetGPUVirtualAddress());
@@ -1958,6 +1981,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				cmd->SetGraphicsRootDescriptorTable(0, instancingSrvHandleGPU);
 				cmd->SetGraphicsRootConstantBufferView(1, sprite->GetMaterialResource()->GetGPUVirtualAddress());
 
+				object3dCommon->CommonDrawSettings();
+
 				int idx = selectModel[1];
 				if (modelData[idx].vertices.size() > 0 && modelVertexResources[idx]) {
 					cmd->SetGraphicsRootDescriptorTable(2, textureHandles[modelTexture[1][idx]]);
@@ -1968,7 +1993,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			}
 			// Switch back to Object3d for sprite
 
-			//spriteCommon->CommonDrawingSettings();
 
 			cmd->SetGraphicsRootSignature(dxCommon->rootSignature.Get());
 			cmd->SetPipelineState(dxCommon->graphicsPipelineStates[currentBlendMode].Get());
@@ -2009,6 +2033,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			dxCommon->PostDraw();
 		}
 	}
+
+	//=========================================================================================================================================================
+	// Unload Resources / Objects
+	//=========================================================================================================================================================
 
 #ifdef USE_IMGUI
 	ImGui_ImplDX12_Shutdown();
@@ -2089,6 +2117,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		delete sprites[i];
 	}
 	delete input;
+	delete object3d;
+	delete object3dCommon;
 	delete sprite;
 	delete spriteCommon;
 	delete dxCommon;
