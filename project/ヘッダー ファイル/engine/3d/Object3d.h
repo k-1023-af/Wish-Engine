@@ -60,7 +60,6 @@ private:
 	WorldTransform cameraTransform;
 
 	void VertexResource();
-	void CreateVertexData();
 	void MaterialResource();
 	void TransformationMatrixResource();
 	void DirectionalLightResource();

@@ -2,6 +2,7 @@
 
 void ModelCommon::Initialize(DirectXCommon* dxCommon)
 {
+	assert(dxCommon);
 	dxCommon_ = dxCommon;
 
 }

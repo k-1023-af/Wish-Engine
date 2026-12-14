@@ -2,9 +2,11 @@
 
 void Object3dCommon::Initialize(DirectXCommon* dxCommon)
 {
+	assert(dxCommon);
+	dxCommon_ = dxCommon;
+
 	RootSignature();
 	GraphicsPipelineState();
-	
 }
 
 void Object3dCommon::CommonDrawSettings()

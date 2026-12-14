@@ -41,11 +41,9 @@ private:
 	std::map < std::string, std::unique_ptr<Model>> models;
 
 
-
-
 	ModelManager() = default;
 	~ModelManager() = default;
-	ModelManager() = delete;
-	~ModelManager() = delete;
+	ModelManager(const ModelManager&) = delete;
+	ModelManager& operator=(const ModelManager&) = delete;
 };
 

@@ -34,6 +34,8 @@
 #include "ヘッダー ファイル/engine/2d/Sprite.h"
 #include "ヘッダー ファイル/engine/3d/Object3dCommon.h"
 #include "ヘッダー ファイル/engine/3d/Object3d.h"
+#include <ヘッダー ファイル/engine/3d/ModelCommon.h>
+#include <ヘッダー ファイル/engine/3d/Model.h>
 #include "ヘッダー ファイル/engine/3d/ModelManager.h"
 
 #include "externals/DirectXTex/DirectXTex.h"
@@ -45,6 +47,7 @@
 #include "externals/imgui/imgui_impl_win32.h"
 //extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 #endif
+
 
 #pragma comment(lib, "xaudio2.lib")
 #pragma comment(lib, "dxcompiler.lib")
@@ -630,6 +633,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	dxCommon = new DirectXCommon();
 	dxCommon->Initialize(winApp);
 
+	Object3dCommon* object3dCommon = nullptr;
+	object3dCommon = new Object3dCommon();
+	object3dCommon->Initialize(dxCommon);
+
+	ModelCommon* modelCommon = nullptr;
+	modelCommon = new ModelCommon();
+	modelCommon->Initialize(dxCommon);
+
 	TextureManager::GetInstance()->Initialize(dxCommon);
 
 	SpriteCommon* spriteCommon = new SpriteCommon();
@@ -637,10 +648,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	Sprite* sprite = new Sprite();
 	sprite->Initialize(spriteCommon, "Resources/uvChecker.png");
-
-	Object3dCommon* object3dCommon = nullptr;
-	object3dCommon = new Object3dCommon();
-	object3dCommon->Initialize(dxCommon);
 
 	Object3d* object3d =  new Object3d();
 	object3d->Initialize(object3dCommon, "Resources/uvChecker.png");
