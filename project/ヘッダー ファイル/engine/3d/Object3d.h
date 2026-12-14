@@ -6,6 +6,7 @@
 #include "ヘッダー ファイル/engine/base/TextureManager.h"
 #include "ヘッダー ファイル/engine/base/WinApp.h"
 #include "ヘッダー ファイル/engine/3d/Model.h"
+#include <ヘッダー ファイル/engine/3d/ModelManager.h>
 
 class Object3dCommon;
 
@@ -49,6 +50,7 @@ public:
 	void Draw();
 
 	void SetModel(Model* model) { this->model = model; }
+	void SetModel(const std::string& filePath);
 
 private:
 	Object3dCommon* object3dCommon = nullptr;

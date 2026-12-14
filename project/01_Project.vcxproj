@@ -172,6 +172,7 @@
     <ClCompile Include="ソース ファイル\engine\2d\SpriteCommon.cpp" />
     <ClCompile Include="ソース ファイル\engine\3d\Model.cpp" />
     <ClCompile Include="ソース ファイル\engine\3d\ModelCommon.cpp" />
+    <ClCompile Include="ソース ファイル\engine\3d\ModelManager.cpp" />
     <ClCompile Include="ソース ファイル\engine\3d\Object3d.cpp" />
     <ClCompile Include="ソース ファイル\engine\3d\Object3dCommon.cpp" />
     <ClCompile Include="ソース ファイル\engine\base\D3DResourceLeakChecker.cpp" />
@@ -198,6 +199,7 @@
     <ClInclude Include="ヘッダー ファイル\engine\2d\SpriteCommon.h" />
     <ClInclude Include="ヘッダー ファイル\engine\3d\Model.h" />
     <ClInclude Include="ヘッダー ファイル\engine\3d\ModelCommon.h" />
+    <ClInclude Include="ヘッダー ファイル\engine\3d\ModelManager.h" />
     <ClInclude Include="ヘッダー ファイル\engine\3d\Object3d.h" />
     <ClInclude Include="ヘッダー ファイル\engine\3d\Object3dCommon.h" />
     <ClInclude Include="ヘッダー ファイル\engine\base\D3DResourceLeakChecker.h" />

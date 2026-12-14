@@ -34,6 +34,7 @@
 #include "ヘッダー ファイル/engine/2d/Sprite.h"
 #include "ヘッダー ファイル/engine/3d/Object3dCommon.h"
 #include "ヘッダー ファイル/engine/3d/Object3d.h"
+#include "ヘッダー ファイル/engine/3d/ModelManager.h"
 
 #include "externals/DirectXTex/DirectXTex.h"
 #include "externals/DirectXTex/d3dx12.h"
@@ -646,6 +647,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	
 #pragma endregion
 
+	ModelManager::GetInstance()->Initialize(dxCommon);
+	ModelManager::GetInstance()->LoadModel("plane.obj");
+	object3d->SetModel("plane.obj");
+
 	///-----SOUND DATA---------
 	ComPtr<IXAudio2> xAudio2;
 	IXAudio2MasteringVoice* masterVoice = nullptr;
@@ -655,6 +660,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	assert(SUCCEEDED(hr));
 
 	SoundData soundData1 = SoundLoadWave("Resources/Alarm01.wav");
+
 
 	///------SOUND DATA END----------
 
@@ -2033,6 +2039,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			dxCommon->PostDraw();
 		}
 	}
+
+
+	ModelManager::GetInstance()->Finalize();
+
+
 
 	//=========================================================================================================================================================
 	// Unload Resources / Objects

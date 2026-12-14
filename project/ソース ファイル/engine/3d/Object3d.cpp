@@ -1,6 +1,7 @@
 #include "ヘッダー ファイル/engine/3d/Object3d.h"
 #include "ヘッダー ファイル/engine/3d/Object3dCommon.h"
 
+
 void Object3d::Initialize(Object3dCommon* object3dCommon, std::string textureFilePath)
 {
 	this->object3dCommon = object3dCommon;
@@ -63,6 +64,11 @@ void Object3d::Draw()
 	}
 }
 
+void Object3d::SetModel(const std::string& filePath)
+{
+	model = ModelManager::GetInstance()->FindModel(filePath);
+}
+
 void Object3d::VertexResource()
 {
 	vertexResource_ = object3dCommon->GetDxCommon()->CreateBufferResource(sizeof(VertexData) * 4);
@@ -73,9 +79,6 @@ void Object3d::VertexResource()
 	vertexBufferView.StrideInBytes = sizeof(VertexData);
 
 	vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData));
-
-
-
 
 }
 
