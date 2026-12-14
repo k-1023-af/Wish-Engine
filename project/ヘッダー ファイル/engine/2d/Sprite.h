@@ -1,7 +1,7 @@
 #pragma once
-#include <d3d12.h>
-#include <wrl.h>
-#include <string>
+//#include <d3d12.h>
+//#include <wrl.h>
+//#include <string>
 #include "ヘッダー ファイル/engine/math/Function.h"
 #include "ヘッダー ファイル/engine/base/WinApp.h"
 #include "ヘッダー ファイル/engine/base/TextureManager.h"

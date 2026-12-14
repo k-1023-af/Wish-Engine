@@ -15,8 +15,6 @@ public:
 private:
 	DirectXCommon* dxCommon_;
 
-
-
 	void RootSignature();
 	void GraphicsPipeline();
 };

@@ -170,6 +170,11 @@
     <ClCompile Include="externals\imgui\imgui_widgets.cpp" />
     <ClCompile Include="ソース ファイル\engine\2d\Sprite.cpp" />
     <ClCompile Include="ソース ファイル\engine\2d\SpriteCommon.cpp" />
+    <ClCompile Include="ソース ファイル\engine\3d\Model.cpp" />
+    <ClCompile Include="ソース ファイル\engine\3d\ModelCommon.cpp" />
+    <ClCompile Include="ソース ファイル\engine\3d\ModelManager.cpp" />
+    <ClCompile Include="ソース ファイル\engine\3d\Object3d.cpp" />
+    <ClCompile Include="ソース ファイル\engine\3d\Object3dCommon.cpp" />
     <ClCompile Include="ソース ファイル\engine\base\D3DResourceLeakChecker.cpp" />
     <ClCompile Include="ソース ファイル\engine\base\DirectXCommon.cpp" />
     <ClCompile Include="ソース ファイル\engine\base\Input.cpp" />
@@ -192,6 +197,11 @@
     <ClInclude Include="externals\imgui\imstb_truetype.h" />
     <ClInclude Include="ヘッダー ファイル\engine\2d\Sprite.h" />
     <ClInclude Include="ヘッダー ファイル\engine\2d\SpriteCommon.h" />
+    <ClInclude Include="ヘッダー ファイル\engine\3d\Model.h" />
+    <ClInclude Include="ヘッダー ファイル\engine\3d\ModelCommon.h" />
+    <ClInclude Include="ヘッダー ファイル\engine\3d\ModelManager.h" />
+    <ClInclude Include="ヘッダー ファイル\engine\3d\Object3d.h" />
+    <ClInclude Include="ヘッダー ファイル\engine\3d\Object3dCommon.h" />
     <ClInclude Include="ヘッダー ファイル\engine\base\D3DResourceLeakChecker.h" />
     <ClInclude Include="ヘッダー ファイル\engine\base\DirectXCommon.h" />
     <ClInclude Include="ヘッダー ファイル\engine\base\Input.h" />
