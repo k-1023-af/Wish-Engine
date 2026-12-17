@@ -29,7 +29,9 @@ public:
 	struct Material {
 		Vector4 color;
 		int32_t enableLighting;
-		float padding[3];
+		int32_t lightingMode;
+		float halfLambertPower;
+		float padding;
 		Matrix4x4 uvTransform;
 	};
 	struct TransformationMatrix {
@@ -42,15 +44,35 @@ public:
 		float intensity;
 	};
 
+	//===============================================================================
+	//	Static
+	//===============================================================================
 	static MaterialData LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename);
 	static ModelData LoadObjFile(const std::string& directoryPath, const std::string& filename);
 
-	void Initialize(Object3dCommon* object3dCommon, std::string textureFilePath);
+	//===============================================================================
+	//	Main Loop
+	//===============================================================================
+	void Initialize(Object3dCommon* object3dCommon, const std::string& directoryPath, const std::string& filename);
 	void Update();
 	void Draw();
-
+	
+	//===============================================================================
+	//	Setter
+	//===============================================================================
 	void SetModel(Model* model) { this->model = model; }
 	void SetModel(const std::string& filePath);
+	void SetScale(const Vector3& scale) { this->transform.scale = scale; }
+	void SetRotate(const Vector3& rotate) { this->transform.rotate = rotate; }
+	void SetTranslate(const Vector3& translate) { this->transform.translate = translate; }
+	void SetCameraTransform(const WorldTransform& camera) { this->cameraTransform = camera; }
+
+	//===============================================================================
+	//	Getter
+	//===============================================================================
+	const Vector3& GetScale() const { return transform.scale; }
+	const Vector3& GetRotate() const { return transform.rotate; }
+	const Vector3& GetTranslate() const { return transform.translate; }
 
 private:
 	Object3dCommon* object3dCommon = nullptr;
@@ -64,12 +86,10 @@ private:
 	void TransformationMatrixResource();
 	void DirectionalLightResource();
 
-
 	Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource_;
 	Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
 	Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResource_;
 	Microsoft::WRL::ComPtr<ID3D12Resource> directionalLightResource_;
-
 
 	VertexData* vertexData = nullptr;
 	Material* materialData = nullptr;

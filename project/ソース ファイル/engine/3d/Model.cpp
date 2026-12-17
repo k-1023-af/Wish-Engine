@@ -33,7 +33,15 @@ Model::ModelData Model::LoadObjFile(const std::string& directoryPath, const std:
 	std::vector<Vector2> texcoords;
 	std::string line;
 
-	std::ifstream file(directoryPath + "/" + filename);
+	//std::ifstream file(directoryPath + "/" + filename);
+	std::string fullPath = directoryPath + "/" + filename;
+	OutputDebugStringA(("Trying to open: " + fullPath + "\n").c_str());
+
+	std::ifstream file(fullPath);
+	if (!file.is_open()) {
+		OutputDebugStringA("FAILED to open file!\n");
+	}
+
 	assert(file.is_open());
 
 	while (std::getline(file, line)) {
@@ -127,7 +135,7 @@ void Model::Initialize(ModelCommon* modelCommon, const std::string& directoryPat
 	assert(modelCommon);
 	this->modelCommon = modelCommon;
 
-	modelData = LoadObjFile(directoryPath, filename);
+	modelData = LoadObjFile("Resources", filename);
 	assert(!modelData.vertices.empty());
 	
 	VertexResource();
@@ -154,12 +162,20 @@ void Model::Draw()
 	cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
 	//cmd->SetGraphicsRootConstantBufferView(0, transformationMatrixResource_->GetGPUVirtualAddress());
-	cmd->SetGraphicsRootConstantBufferView(3, materialResource_->GetGPUVirtualAddress());
+	cmd->SetGraphicsRootConstantBufferView(1, materialResource_->GetGPUVirtualAddress());
 
-	if (modelData.material.textureIndex != 0) {
-		cmd->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(modelData.material.textureIndex));
-	}
-	//cmd->SetGraphicsRootConstantBufferView(0, directionalLightResource_->GetGPUVirtualAddress());
+	/////////D3D12_GPU_DESCRIPTOR_HANDLE texHandle = {};
+	/////////if (modelData.material.textureIndex != 0) {
+	/////////	texHandle = TextureManager::GetInstance()->GetSrvHandleGPU(modelData.material.textureIndex);
+	/////////	//cmd->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(modelData.material.textureIndex));
+	/////////}
+	///////////cmd->SetGraphicsRootConstantBufferView(0, directionalLightResource_->GetGPUVirtualAddress());
+	/////////else {
+	/////////	texHandle = TextureManager::GetInstance()->GetSrvHandleGPU(1);
+	/////////}
+
+	extern D3D12_GPU_DESCRIPTOR_HANDLE g_fallbackTexture;
+	cmd->SetGraphicsRootDescriptorTable(2, g_fallbackTexture);
 
 	cmd->DrawInstanced(static_cast<UINT>(modelData.vertices.size()), 1, 0, 0);
 }
@@ -190,6 +206,8 @@ void Model::MaterialResource()
 
 	materialData->color = { 1.0f, 1.0f, 1.0f, 1.0f }; //Lighting color
 	materialData->enableLighting = 0;
+	materialData->lightingMode = 1;
+	materialData->halfLambertPower = 2.0f;
 	materialData->uvTransform;
 	MakeIdentity4x4(materialData->uvTransform);
 }

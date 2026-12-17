@@ -120,13 +120,13 @@ Object3d::ModelData Object3d::LoadObjFile(const std::string& directoryPath, cons
 	return modelData;
 }
 
-void Object3d::Initialize(Object3dCommon* object3dCommon, std::string textureFilePath)
+void Object3d::Initialize(Object3dCommon* object3dCommon, const std::string& directoryPath, const std::string& filename)
 {
 	assert(object3dCommon);
 	this->object3dCommon = object3dCommon;
 
 
-	modelData = LoadObjFile("resources", "plane.obj");
+	modelData = LoadObjFile("Resources", filename);
 	assert(!modelData.vertices.empty());
 
 	// Create Resources
@@ -158,8 +158,8 @@ void Object3d::Update()
 	////WVP Matrix を作って書き込む
 	Matrix4x4 worldMatrix = MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
 	Matrix4x4 cameraMatrix = MakeAffineMatrix(cameraTransform.scale, cameraTransform.rotate, cameraTransform.translate);
-	Matrix4x4 viewMatrix = MakeIdentity4x4(cameraMatrix);
-	Matrix4x4 projectionMatrix = MakeOrthographicMatrix(0.0f, 0.0f, float(kClientWidth), float(kClientHeight), 0.0f, 100.0f);
+	Matrix4x4 viewMatrix = Inverse(cameraMatrix);
+	Matrix4x4 projectionMatrix = MakePerspectiveFovMatrix(0.45f, float(kClientWidth) / float(kClientHeight), 0.1f, 100.0f);
 
 	transformationMatrixData->WVP = Multiply(worldMatrix, Multiply(viewMatrix, projectionMatrix));
 	transformationMatrixData->World = worldMatrix;
@@ -180,22 +180,40 @@ void Object3d::Draw()
 	cmd->IASetVertexBuffers(0, 1, &vertexBufferView);
 	cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
+	// Root signature layout (object path):
+	// [0] CBV b0 VS  → TransformationMatrix (WVP + World)
+	// [1] CBV b0 PS  → Material
+	// [2] Table t0 PS → Texture
+	// [3] CBV b1 PS  → DirectionalLight
+
 	cmd->SetGraphicsRootConstantBufferView(0, transformationMatrixResource_->GetGPUVirtualAddress());
-	cmd->SetGraphicsRootConstantBufferView(3, materialResource_->GetGPUVirtualAddress());
+	cmd->SetGraphicsRootConstantBufferView(1, materialResource_->GetGPUVirtualAddress());
 
 	if (directionalLightResource_) {
-		cmd->SetGraphicsRootConstantBufferView(0, directionalLightResource_->GetGPUVirtualAddress());
+		cmd->SetGraphicsRootConstantBufferView(3, directionalLightResource_->GetGPUVirtualAddress());
 	}
 
-	if (modelData.material.textureIndex != 0) {
-		cmd->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(modelData.material.textureIndex));
-	}
 	
-	cmd->DrawInstanced(static_cast<UINT>(modelData.vertices.size()), 1, 0, 0);
+	extern D3D12_GPU_DESCRIPTOR_HANDLE g_fallbackTexture;
+
+	cmd->SetGraphicsRootDescriptorTable(2, g_fallbackTexture);
+
 
 	if (model) {
 		model->Draw();
 	}
+	else {
+		cmd->DrawInstanced(static_cast<UINT>(modelData.vertices.size()), 1, 0, 0);
+	}
+
+	//if (!modelData.material.textureFilePath.empty()) {
+	//	TextureManager::GetInstance()->LoadTexture(modelData.material.textureFilePath);
+	//	modelData.material.textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(modelData.material.textureFilePath);
+	//
+	//	OutputDebugStringA(std::format("Loaded texture: {} → index {}\n",
+	//		modelData.material.textureFilePath,
+	//		modelData.material.textureIndex).c_str());
+	//}
 }
 
 void Object3d::SetModel(const std::string& filePath)
@@ -234,6 +252,8 @@ void Object3d::MaterialResource()
 
 	materialData->color = { 1.0f, 1.0f, 1.0f, 1.0f }; //Lighting color
 	materialData->enableLighting = 0;
+	materialData->lightingMode = 1;
+	materialData->halfLambertPower = 2.0f;
 	materialData->uvTransform;
 	MakeIdentity4x4(materialData->uvTransform);
 

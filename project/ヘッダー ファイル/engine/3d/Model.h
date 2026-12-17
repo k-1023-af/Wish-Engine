@@ -27,7 +27,9 @@ public:
 	struct Material {
 		Vector4 color;
 		int32_t enableLighting;
-		float padding[3];
+		int32_t lightingMode;
+		float halfLambertPower;
+		float padding;
 		Matrix4x4 uvTransform;
 	};
 	struct TransformationMatrix {

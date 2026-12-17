@@ -46,8 +46,8 @@ PixelShaderOutput main(VertexShaderOutput input) {
         else
         {
             float halfLambert = NdotL * 0.5f + 0.5f;
-            //cos = pow(saturate(halfLambert), gMaterial.halfLambertPower);
-            cosValue = pow(halfLambert, 2.0f);
+            cosValue = pow(saturate(halfLambert), gMaterial.halfLambertPower);
+            //cosValue = pow(halfLambert, 2.0f);
         }
         //output.color.rgb = gMaterial.color.rgb * textureColor.rgb * gDirectionalLight.color.rgb * cosValue * gDirectionalLight.intensity;
         color.rgb = color.rgb * gDirectionalLight.color.rgb * cosValue * gDirectionalLight.intensity;
