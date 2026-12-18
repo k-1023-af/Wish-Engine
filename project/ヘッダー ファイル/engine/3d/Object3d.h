@@ -13,27 +13,6 @@ class Object3dCommon;
 class Object3d
 {
 public:
-	struct MaterialData {
-		std::string textureFilePath;
-		uint32_t textureIndex = 0;
-	};
-	struct VertexData {
-		Vector4 position;
-		Vector2 texcoord;
-		Vector3 normal;
-	};
-	struct ModelData {
-		std::vector<VertexData> vertices;
-		MaterialData material;
-	};
-	struct Material {
-		Vector4 color;
-		int32_t enableLighting;
-		int32_t lightingMode;
-		float halfLambertPower;
-		float padding;
-		Matrix4x4 uvTransform;
-	};
 	struct TransformationMatrix {
 		Matrix4x4 WVP;
 		Matrix4x4 World;
@@ -43,12 +22,6 @@ public:
 		Vector3 direction;
 		float intensity;
 	};
-
-	//===============================================================================
-	//	Static
-	//===============================================================================
-	static MaterialData LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename);
-	static ModelData LoadObjFile(const std::string& directoryPath, const std::string& filename);
 
 	//===============================================================================
 	//	Main Loop
@@ -77,26 +50,17 @@ public:
 private:
 	Object3dCommon* object3dCommon = nullptr;
 	Model* model = nullptr;
-	ModelData modelData;
 	WorldTransform transform;
 	WorldTransform cameraTransform;
 
-	void VertexResource();
-	void MaterialResource();
 	void TransformationMatrixResource();
 	void DirectionalLightResource();
 
-	Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource_;
-	Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
 	Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResource_;
 	Microsoft::WRL::ComPtr<ID3D12Resource> directionalLightResource_;
 
-	VertexData* vertexData = nullptr;
-	Material* materialData = nullptr;
 	TransformationMatrix* transformationMatrixData = nullptr;
 	DirectionalLight* light = nullptr;
-
-	D3D12_VERTEX_BUFFER_VIEW vertexBufferView;
 
 };
 

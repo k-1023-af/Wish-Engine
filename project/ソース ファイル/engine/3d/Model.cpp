@@ -154,28 +154,28 @@ void Model::Draw()
 	//SRV DescriptorTable header settings
 	//DrawCall
 
+	// Root signature layout (object path):
+	// [0] CBV b0 VS	→ TransformationMatrix (WVP + World)
+	// [1] CBV b0 PS	→ Material
+	// [2] Table t0 PS	→ Texture
+	// [3] CBV b1 PS	→ DirectionalLight
+
 	if (!modelCommon || !vertexResource_ || !materialResource_) { return; }
 
 	ID3D12GraphicsCommandList* cmd = modelCommon->GetDxCommon()->GetCommandList();
 
 	cmd->IASetVertexBuffers(0, 1, &vertexBufferView);
 	cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-
-	//cmd->SetGraphicsRootConstantBufferView(0, transformationMatrixResource_->GetGPUVirtualAddress());
 	cmd->SetGraphicsRootConstantBufferView(1, materialResource_->GetGPUVirtualAddress());
 
-	/////////D3D12_GPU_DESCRIPTOR_HANDLE texHandle = {};
-	/////////if (modelData.material.textureIndex != 0) {
-	/////////	texHandle = TextureManager::GetInstance()->GetSrvHandleGPU(modelData.material.textureIndex);
-	/////////	//cmd->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(modelData.material.textureIndex));
-	/////////}
-	///////////cmd->SetGraphicsRootConstantBufferView(0, directionalLightResource_->GetGPUVirtualAddress());
-	/////////else {
-	/////////	texHandle = TextureManager::GetInstance()->GetSrvHandleGPU(1);
-	/////////}
-
 	extern D3D12_GPU_DESCRIPTOR_HANDLE g_fallbackTexture;
-	cmd->SetGraphicsRootDescriptorTable(2, g_fallbackTexture);
+	D3D12_GPU_DESCRIPTOR_HANDLE texHandle = g_fallbackTexture;
+
+	if (!modelData.material.textureFilePath.empty()) {
+		texHandle = TextureManager::GetInstance()->GetSrvHandleGPU(modelData.material.textureIndex);
+	}
+	
+	cmd->SetGraphicsRootDescriptorTable(2, texHandle);
 
 	cmd->DrawInstanced(static_cast<UINT>(modelData.vertices.size()), 1, 0, 0);
 }

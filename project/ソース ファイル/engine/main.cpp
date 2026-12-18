@@ -68,6 +68,13 @@ bool useEmitter = false;
 bool randomColor = false;
 bool fadeOut = false;
 
+bool isLight = false;
+
+bool showSprite = false;
+
+bool showModel1 = false;
+bool showModel2 = true;
+
 D3D12_BLEND_DESC CreateBlendDesc(int mode) {
 	D3D12_BLEND_DESC desc{};
 	desc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
@@ -476,12 +483,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	CoInitializeEx(0, COINIT_MULTITHREADED);
 
-	bool isLight = false;
-
-	bool showSprite = false;
-
-	bool showModel1 = false;
-	bool showModel2 = true;
+	
 
 	//////////----------select model and texture data -------------------
 	int selectModel[2] = { 0, 0 };
@@ -530,12 +532,26 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		"multiMesh.obj",
 		"axis.obj",
 		"multiMaterial.obj",
-		//"Sphere.obj" uses its own code
 		"utah_teapot.obj",
 		"bunny.obj",
 		"suzanne.obj",
 		"fence.obj"
 	};
+	//"sphere.obj" uses its own code?
+	const char* modelNames[] = {
+		"plane.obj",
+		"multiMesh.obj",
+		"axis.obj",
+		"multiMaterial.obj",
+		"utah_teapot.obj",
+		"bunny.obj",
+		"suzanne.obj",
+		"fence.obj"
+	};
+
+	const int numModels = IM_ARRAYSIZE(modelFiles);
+	selectModel[0] = std::clamp(selectModel[0], 0, numModels - 1);
+	selectModel[1] = std::clamp(selectModel[1], 0, numModels - 1);
 
 	//ModelData modelData[kModelCount]; 
 	//modelData[0] = LoadObjFile("Resources", "plane.obj");			// [0] 2D PLANE
@@ -1210,7 +1226,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		{{ 1.0f, 1.0f, 1.0f}, { 0.0f, 0.0f, 0.0f }, {-2.0f, 0.0f, 5.0f}},
 	};
 
-	const char* modelNames[] = { "plane.obj", "multiMesh.obj", "axis.obj", "multiMaterial.obj" , "Sphere.obj", "utah_teapot.obj", "bunny.obj", "suzanne.obj", "fence.obj"};
+	//const char* modelNames[] = { "plane.obj", "multiMesh.obj", "axis.obj", "multiMaterial.obj" , "Sphere.obj", "utah_teapot.obj", "bunny.obj", "suzanne.obj", "fence.obj"};
 	const char* textureNames[] = { "uvChecker", "monsterball", "sample", "checkerboard", "grid", "fence", "particle" };
 
 	D3D12_GPU_DESCRIPTOR_HANDLE textureHandles[7] = {
@@ -1810,7 +1826,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				//cmd->SetGraphicsRootDescriptorTable(0, instancingSrvHandleGPU);
 				//cmd->SetGraphicsRootConstantBufferView(1, sprite->GetMaterialResource()->GetGPUVirtualAddress());
 			
-				objects[1]->SetModel(modelFiles[selectModel[0]]);
+				objects[1]->SetModel(modelFiles[selectModel[1]]);
 				objects[1]->SetScale(transformModel[1].scale);
 				objects[1]->SetRotate(transformModel[1].rotate);
 				objects[1]->SetTranslate(transformModel[1].translate);
