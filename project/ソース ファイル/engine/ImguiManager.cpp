@@ -9,8 +9,9 @@ ImguiManager::ImguiManager() {}
 
 static SrvManager* g_imguiSrvManager = nullptr;
 
-void ImguiManager::Initialize(WinApp* winApp, DirectXCommon* dxCommon, SrvManager* srvManager)
+void ImguiManager::Initialize([[maybe_unused]]WinApp* winApp, [[maybe_unused]]DirectXCommon* dxCommon, [[maybe_unused]]SrvManager* srvManager)
 {
+#ifdef USE_IMGUI
 	this->winApp = winApp;
 	this->dxCommon = dxCommon;
 	this->srvManager = srvManager;
@@ -40,19 +41,67 @@ void ImguiManager::Initialize(WinApp* winApp, DirectXCommon* dxCommon, SrvManage
 
 	ImGui_ImplWin32_Init(winApp->GetHwnd());
 	ImGui_ImplDX12_Init(&initInfo);
+#endif
+}
+
+void ImguiManager::Update()
+{
+#ifdef USE_IMGUI
+	Begin();
+	//Add display items
+
+
+	End();
+#endif
+}
+
+void ImguiManager::Begin()
+{
+#ifdef USE_IMGUI
+	ImGui_ImplDX12_NewFrame();
+	ImGui_ImplWin32_NewFrame();
+	ImGui::NewFrame();
+#endif
+}
+
+void ImguiManager::End()
+{
+#ifdef USE_IMGUI
+	ImGui::Render();
+#endif
+}
+
+void ImguiManager::Draw()
+{
+#ifdef USE_IMGUI
+	ID3D12GraphicsCommandList* commandList = dxCommon->GetCommandList();
+
+	ID3D12DescriptorHeap* ppHeaps[] = { srvManager->GetDescriptorHeap() };
+	commandList->SetDescriptorHeaps(_countof(ppHeaps), ppHeaps);
+	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), commandList);
+#endif
 }
 
 void ImguiManager::Finalize()
 {
+#ifdef USE_IMGUI
+	ImGui_ImplDX12_Shutdown();
+	ImGui_ImplWin32_Shutdown();
+	ImGui::DestroyContext();
+#endif
 }
 
 void ImguiManager::CreateContext()
 {
+#ifdef USE_IMGUI
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
+#endif
 }
 
 void ImguiManager::StyleColorsDark()
 {
+#ifdef USE_IMGUI
 	ImGui::StyleColorsDark();
+#endif
 }

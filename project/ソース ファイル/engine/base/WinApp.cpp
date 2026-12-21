@@ -1,18 +1,21 @@
 #include "ヘッダー ファイル/engine/base/WinApp.h"
+#include <externals/imgui/imgui_impl_win32.h>
 //#include "Windows.h"
 //#include <cstdint>
 //#include <stdint.h>
-//#include "externals/imgui/imgui.h"
-//
-//extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+#ifdef USE_IMGUI
+#include "externals/imgui/imgui.h"
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+#endif
 
 #pragma comment(lib, "winmm.lib")
 
-
 LRESULT CALLBACK WinApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
+#ifdef USE_IMGUI
 	if (ImGui_ImplWin32_WndProcHandler(hwnd, msg, wparam, lparam)) {
 		return true;
 	}
+#endif
 
 	switch (msg) {
 	case WM_DESTROY:
@@ -53,9 +56,8 @@ void WinApp::Initialize() {
 	ShowWindow(hwnd, SW_SHOW);
 
 	timeBeginPeriod(1);
-#pragma region
 
-	
+#pragma region
 
 	//Sprite* sprite = new Sprite();
 	//sprite->Initialize();
@@ -63,8 +65,6 @@ void WinApp::Initialize() {
 	//SpriteCommon* spriteCommon = nullptr;
 	//spriteCommon = new SpriteCommon;
 	//spriteCommon->Initialize(dxCommon);
-
-	
 
 #pragma endregion
 }
@@ -96,9 +96,6 @@ WinApp::WinApp() { }
 
 WinApp::~WinApp()
 {
-
 	//delete sprite;
 	//delete spriteCommon;
-	
-
 }
