@@ -15,7 +15,6 @@
 using namespace Microsoft::WRL;
 //using namespace StringUtility;
 
-
 //Healper function to create Descriptor Heap
 Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> CreateDescriptorHeap(ID3D12Device* device, D3D12_DESCRIPTOR_HEAP_TYPE heapType, UINT numDescriptors, bool shaderVisible);
 
@@ -62,6 +61,7 @@ public:
 	void Initialize(WinApp* winApp);
 	void PreDraw();
 	void PostDraw();
+	void Finalize();
 
 	// Initialization functions for each component
 	void Device();
@@ -74,7 +74,6 @@ public:
 	void Fence();
 	void ViewportScissor();
 	void DXCompiler();
-	void ImGuiInitialize();
 
 	void ExecuteAndWait();
 
@@ -83,12 +82,8 @@ public:
 	ID3D12GraphicsCommandList* GetCommandList() { return commandList.Get(); }
 	ID3D12CommandQueue* GetCommandQueue() { return commandQueue.Get(); }
 	IDXGISwapChain4* GetSwapChain() { return swapChain.Get(); }
-	ID3D12DescriptorHeap* GetSRVDescriptorHeap() const { return srvDescriptorHeap.Get(); }
-
-
-	D3D12_CPU_DESCRIPTOR_HANDLE GetSRVCPUDescriptorHandle(uint32_t index);
-	D3D12_GPU_DESCRIPTOR_HANDLE GetSRVGPUDescriptorHandle(uint32_t index);
-
+	size_t GetSwapChainResourcesNum() const { return swapChainResources.size(); } // number of elements
+	
 	// Utility
 	ComPtr<IDxcBlob> CompileShader(
 		const std::wstring& filePath, const wchar_t* profile);
@@ -99,7 +94,6 @@ public:
 	// Public so main can set them for now (can be moved later)
 	float clearColor[4] = { 0.1f, 0.25f, 0.5f, 1.0f };
 	int currentBlendMode = kBlendModeNormal;
-	static const uint32_t kMaxSRVCount;
 
 	// Pipeline objects - PreDraw needs them
 	ComPtr<ID3D12RootSignature> rootSignature;
@@ -138,8 +132,6 @@ private:
 	D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle{};
 
 	// SRV / CBV / UAV heap (ImGui + textures/particles)
-	ComPtr<ID3D12DescriptorHeap> srvDescriptorHeap;
-	UINT descriptorSizeSRV = 0;
 	UINT descriptorSizeRTV = 0;
 	UINT descriptorSizeDSV = 0;
 

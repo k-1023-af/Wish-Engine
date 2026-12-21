@@ -143,7 +143,7 @@ void Model::Initialize(ModelCommon* modelCommon, const std::string& directoryPat
 
 	if (!modelData.material.textureFilePath.empty()) {
 		TextureManager::GetInstance()->LoadTexture(modelData.material.textureFilePath);
-		modelData.material.textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(modelData.material.textureFilePath);
+		//modelData.material.textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(modelData.material.textureFilePath);
 	}
 }
 
@@ -172,7 +172,7 @@ void Model::Draw()
 	D3D12_GPU_DESCRIPTOR_HANDLE texHandle = g_fallbackTexture;
 
 	if (!modelData.material.textureFilePath.empty()) {
-		texHandle = TextureManager::GetInstance()->GetSrvHandleGPU(modelData.material.textureIndex);
+		texHandle = TextureManager::GetInstance()->GetSrvHandleGPU(modelData.material.textureFilePath);
 	}
 	
 	cmd->SetGraphicsRootDescriptorTable(2, texHandle);

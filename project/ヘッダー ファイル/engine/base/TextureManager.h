@@ -6,13 +6,14 @@
 #include <externals/DirectXTex/DirectXTex.h>
 #include <ヘッダー ファイル/engine/base/DirectXCommon.h>
 
+class SrvManager;
 
 class TextureManager
 {
 public:
 	static TextureManager* GetInstance();
 
-	void Initialize(DirectXCommon* dxCommon);
+	void Initialize(DirectXCommon* dxCommon, SrvManager* srvManager);
 	void Finalize();
 
 	void LoadTexture(const std::string& filePath);
@@ -25,13 +26,14 @@ public:
 	uint32_t GetSrvIndex(const std::string& filePath);
 	D3D12_GPU_DESCRIPTOR_HANDLE GetSrvHandleGPU(const std::string& filePath);
 	const DirectX::TexMetadata& GetMetaData(const std::string& filePath);
-	ID3D12Resource* GetTextureResource(uint32_t textureIndex) const;
+	ID3D12Resource* GetTextureResource(const std::string& filePath) const;
 
 private:
 	static TextureManager* instance;
 	static uint32_t kSRVIndexTop;
 
-	DirectXCommon* dxCommon_;
+	DirectXCommon* dxCommon_ = nullptr;
+	SrvManager* srvManager_ = nullptr;
 
 	struct TextureData {
 		std::string filePath;

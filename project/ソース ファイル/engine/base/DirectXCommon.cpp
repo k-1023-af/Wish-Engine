@@ -4,17 +4,12 @@
 #include <format>
 #include <thread>
 #include "externals/DirectXTex/d3dx12.h"
-#include "externals/imgui/imgui_impl_win32.h"
-#include "externals/imgui/imgui_impl_dx12.h"
 
 #pragma comment (lib, "d3d12.lib")
 #pragma comment (lib, "dxgi.lib")
 #pragma comment (lib, "dxcompiler.lib")
 
 using namespace Microsoft::WRL;
-
-const uint32_t DirectXCommon::kMaxSRVCount = 512; // Set the maximum number of SRVs
-
 
 // helper
 ComPtr<ID3D12DescriptorHeap> CreateDescriptorHeap(
@@ -52,10 +47,6 @@ void DirectXCommon::Initialize(WinApp* winApp) {
 	ViewportScissor();
 	DXCompiler();
 
-#ifdef USE_IMGUI
-	ImGuiInitialize();
-#endif
-
 	//// prepare first command list
 	//hr = commandAllocator->Reset();
 	//assert(SUCCEEDED(hr));
@@ -81,10 +72,6 @@ void DirectXCommon::PreDraw() {
 
 	commandList->RSSetViewports(1, &viewport);
 	commandList->RSSetScissorRects(1, &scissorRect);
-
-	//set descriptor heap (required for ImGui)
-	ID3D12DescriptorHeap* descriptorHeaps[] = { srvDescriptorHeap.Get() };
-	commandList->SetDescriptorHeaps(_countof(descriptorHeaps), descriptorHeaps);
 }
 
 void DirectXCommon::PostDraw() {
@@ -123,6 +110,14 @@ void DirectXCommon::PostDraw() {
 	assert(SUCCEEDED(hr));
 	hr = commandList->Reset(commandAllocator.Get(), nullptr);
 	assert(SUCCEEDED(hr));
+}
+
+void DirectXCommon::Finalize()
+{
+	if (fenceEvent) {
+		CloseHandle(fenceEvent);
+		fenceEvent = nullptr;
+	}
 }
 
 void DirectXCommon::Device() {
@@ -311,11 +306,9 @@ void DirectXCommon::DescriptorHeap() {
 
 	// RTV / SRV / DSV heaps
 	rtvDescriptorHeap = CreateDescriptorHeap(device.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 2, false);
-	srvDescriptorHeap = CreateDescriptorHeap(device.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, kMaxSRVCount, true);
 	dsvDescriptorHeap = CreateDescriptorHeap(device.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1, false);
 
 	// Cache descriptor sizes
-	descriptorSizeSRV = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 	descriptorSizeRTV = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 	descriptorSizeDSV = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
 }
@@ -429,42 +422,6 @@ void DirectXCommon::DXCompiler() {
 	assert(SUCCEEDED(hr));
 }
 
-void DirectXCommon::ImGuiInitialize() {
-#ifdef USE_IMGUI
-	IMGUI_CHECKVERSION();
-	ImGui::CreateContext();
-	ImGui::StyleColorsDark();
-
-	ImGui_ImplWin32_Init(winApp->GetHwnd());
-	ImGui_ImplDX12_InitInfo initInfo{};
-	initInfo.Device = device.Get();
-	initInfo.CommandQueue = commandQueue.Get();
-	initInfo.NumFramesInFlight = swapChainDesc.BufferCount;
-	initInfo.RTVFormat = rtvDesc.Format;
-	initInfo.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
-	initInfo.SrvDescriptorHeap = srvDescriptorHeap.Get();
-
-	// Required callbacks – allocate one descriptor for the font atlas
-	// (ImGui currently only needs one; later versions may need more)
-	static bool used = false;
-	initInfo.SrvDescriptorAllocFn = [](ImGui_ImplDX12_InitInfo* info, D3D12_CPU_DESCRIPTOR_HANDLE* out_cpu, D3D12_GPU_DESCRIPTOR_HANDLE* out_gpu)
-		{
-			assert(!used && "Only one SRV supported in this simple allocator");
-			*out_cpu = info->SrvDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
-			*out_gpu = info->SrvDescriptorHeap->GetGPUDescriptorHandleForHeapStart();
-			used = true;
-		};
-	initInfo.SrvDescriptorFreeFn = [](ImGui_ImplDX12_InitInfo*, D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE)
-		{
-			used = false;
-		};
-
-	ImGui_ImplDX12_Init(&initInfo);
-	ImGuiIO& io = ImGui::GetIO();
-	io.Fonts->Build();
-#endif
-}
-
 void DirectXCommon::ExecuteAndWait() {
 	hr = commandList->Close();
 	assert(SUCCEEDED(hr));
@@ -486,14 +443,6 @@ void DirectXCommon::ExecuteAndWait() {
 	assert(SUCCEEDED(hr));
 	hr = commandList->Reset(commandAllocator.Get(), nullptr);
 	assert(SUCCEEDED(hr));
-}
-
-D3D12_CPU_DESCRIPTOR_HANDLE DirectXCommon::GetSRVCPUDescriptorHandle(uint32_t index) {
-	return GetCPUDescriptorHandle(srvDescriptorHeap.Get(), descriptorSizeSRV, index);
-}
-
-D3D12_GPU_DESCRIPTOR_HANDLE DirectXCommon::GetSRVGPUDescriptorHandle(uint32_t index) {
-	return GetGPUDescriptorHandle(srvDescriptorHeap.Get(), descriptorSizeSRV, index);
 }
 
 ComPtr<IDxcBlob> DirectXCommon::CompileShader(const std::wstring& filePath, const wchar_t* profile) {

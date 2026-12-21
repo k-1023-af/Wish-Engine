@@ -5,7 +5,8 @@ void Sprite::Initialize(SpriteCommon* spriteCommon, std::string textureFilePath,
 {
 	this->spriteCommon = spriteCommon;
 	TextureManager::GetInstance()->LoadTexture(textureFilePath);
-	textureIndex_ = TextureManager::GetInstance()->GetTextureIndexByFilePath(textureFilePath);
+	textureFilePath_ = textureFilePath;
+	TextureManager::GetInstance()->LoadTexture(textureFilePath);
 
 	if (textureIndex != UINT32_MAX) {
 		textureIndex_ = textureIndex;
@@ -55,7 +56,7 @@ void Sprite::Update()
 	vertexData[2].position = { right, bottom, 0.0f, 1.0f };
 	vertexData[3].position = { right, top, 0.0f, 1.0f };
 
-	const DirectX::TexMetadata& metadata = TextureManager::GetInstance()->GetMetaData(textureIndex_);
+	const DirectX::TexMetadata& metadata = TextureManager::GetInstance()->GetMetaData(textureFilePath_);
 
 	
 	float tex_left = textureLeftTop_.x / metadata.width;
@@ -106,7 +107,7 @@ void Sprite::Draw()
 
 	// Texture //SRV DescriptorTable header settings
 	//cmd->SetGraphicsRootDescriptorTable(2, textureSrvHandle_);
-	cmd->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(textureIndex_));
+	cmd->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(textureFilePath_));
 
 	// Draw
 	cmd->DrawIndexedInstanced(6, 1, 0, 0, 0);
@@ -202,7 +203,7 @@ void Sprite::TransformationMatrixResource()
 
 void Sprite::AdjustTextureSize()
 {
-	const DirectX::TexMetadata& metadata = TextureManager::GetInstance()->GetMetaData(textureIndex_);
+	const DirectX::TexMetadata& metadata = TextureManager::GetInstance()->GetMetaData(textureFilePath_);
 
 	textureLeftTop_ = { 0.0f ,0.0f };
 	textureSize_.x = static_cast<float>(metadata.width);

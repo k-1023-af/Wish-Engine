@@ -23,6 +23,7 @@
 //#include <dinput.h>
 #include "ヘッダー ファイル/engine/DebugCamera.h"
 #include <wrl.h>
+#include "ヘッダー ファイル/engine/ImguiManager.h"
 #include "ヘッダー ファイル/engine/base/Input.h"
 #include "ヘッダー ファイル/engine/base/WinApp.h"
 #include "ヘッダー ファイル/engine/base/DirectXCommon.h"
@@ -505,20 +506,19 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	DebugCamera debugCamera;
 	debugCamera.Initialize();
 
-	DirectXCommon* dxCommon = nullptr;
-	dxCommon = new DirectXCommon();
+	DirectXCommon* dxCommon = new DirectXCommon();
 	dxCommon->Initialize(winApp);
 
-	Object3dCommon* object3dCommon = nullptr;
-	object3dCommon = new Object3dCommon();
+	SrvManager* srvManager = new SrvManager();
+	srvManager->Initialize(dxCommon);
+
+	TextureManager::GetInstance()->Initialize(dxCommon, srvManager);
+
+	Object3dCommon* object3dCommon = new Object3dCommon();
 	object3dCommon->Initialize(dxCommon);
 
-	ModelCommon* modelCommon = nullptr;
-	modelCommon = new ModelCommon();
+	ModelCommon* modelCommon = new ModelCommon();
 	modelCommon->Initialize(dxCommon);
-
-	TextureManager::GetInstance()->Initialize(dxCommon);
-
 
 	SpriteCommon* spriteCommon = new SpriteCommon();
 	spriteCommon->Initialize(dxCommon);
@@ -579,12 +579,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		objects[i]->SetModel(modelFiles[selectModel[i]]);
 	}
 	
-	SrvManager* srvManager = nullptr;
-	srvManager = new SrvManager();
-	srvManager->Initialize(dxCommon);
-
-	TextureManager::GetInstance()->Initialize(dxCommon, srvManager);
-
+	ImguiManager* imguiManager = new ImguiManager();
+	imguiManager->Initialize(winApp, dxCommon, srvManager);
+	
 #pragma endregion
 
 	///-----SOUND DATA---------
@@ -1186,41 +1183,40 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	////Process screen Back Buffer to Front Buffer (Screen Swap)
 	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU0 = dxCommon->GetSRVCPUDescriptorHandle(1);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU0 = dxCommon->GetSRVGPUDescriptorHandle(1);
+	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU0 = srvManager->GetCPUDescriptorHandle(1);
+	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU0 = srvManager->GetGPUDescriptorHandle(1);
 	dxCommon->GetDevice()->CreateShaderResourceView(textureResource0.Get(), &srvDesc0, textureSrvHandleCPU0);
 	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU1 = dxCommon->GetSRVCPUDescriptorHandle(2);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU1 = dxCommon->GetSRVGPUDescriptorHandle(2);
+	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU1 = srvManager->GetCPUDescriptorHandle(2);
+	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU1 = srvManager->GetGPUDescriptorHandle(2);
 	dxCommon->GetDevice()->CreateShaderResourceView(textureResource1.Get(), &srvDesc1, textureSrvHandleCPU1);
 	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU2 = dxCommon->GetSRVCPUDescriptorHandle(3);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU2 = dxCommon->GetSRVGPUDescriptorHandle(3);
+	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU2 = srvManager->GetCPUDescriptorHandle(3);
+	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU2 = srvManager->GetGPUDescriptorHandle(3);
 	dxCommon->GetDevice()->CreateShaderResourceView(textureResource2.Get(), &srvDesc2, textureSrvHandleCPU2);
 	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU3 = dxCommon->GetSRVCPUDescriptorHandle(4);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU3 = dxCommon->GetSRVGPUDescriptorHandle(4);
+	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU3 = srvManager->GetCPUDescriptorHandle(4);
+	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU3 = srvManager->GetGPUDescriptorHandle(4);
 	dxCommon->GetDevice()->CreateShaderResourceView(textureResource3.Get(), &srvDesc3, textureSrvHandleCPU3);
 	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU4 = dxCommon->GetSRVCPUDescriptorHandle(5);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU4 = dxCommon->GetSRVGPUDescriptorHandle(5);
+	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU4 = srvManager->GetCPUDescriptorHandle(5);
+	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU4 = srvManager->GetGPUDescriptorHandle(5);
 	dxCommon->GetDevice()->CreateShaderResourceView(textureResource4.Get(), &srvDesc4, textureSrvHandleCPU4);
 	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU5 = dxCommon->GetSRVCPUDescriptorHandle(6);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU5 = dxCommon->GetSRVGPUDescriptorHandle(6);
+	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU5 = srvManager->GetCPUDescriptorHandle(6);
+	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU5 = srvManager->GetGPUDescriptorHandle(6);
 	dxCommon->GetDevice()->CreateShaderResourceView(textureResource5.Get(), &srvDesc5, textureSrvHandleCPU5);
 	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU6 = dxCommon->GetSRVCPUDescriptorHandle(7);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU6 = dxCommon->GetSRVGPUDescriptorHandle(7);
+	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU6 = srvManager->GetCPUDescriptorHandle(7);
+	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU6 = srvManager->GetGPUDescriptorHandle(7);
 	dxCommon->GetDevice()->CreateShaderResourceView(textureResource6.Get(), &srvDesc6, textureSrvHandleCPU6);
 	
 	// Instance structured buffer SRV for Particle VS (use free descriptor index 7; avoid texture slots)
-	D3D12_CPU_DESCRIPTOR_HANDLE instancingSrvHandleCPU = dxCommon->GetSRVCPUDescriptorHandle(8);
-	D3D12_GPU_DESCRIPTOR_HANDLE instancingSrvHandleGPU = dxCommon->GetSRVGPUDescriptorHandle(8);
+	D3D12_CPU_DESCRIPTOR_HANDLE instancingSrvHandleCPU = srvManager->GetCPUDescriptorHandle(8);
+	D3D12_GPU_DESCRIPTOR_HANDLE instancingSrvHandleGPU = srvManager->GetGPUDescriptorHandle(8);
 	dxCommon->GetDevice()->CreateShaderResourceView(instanceWVPResource.Get(), &instancingSrvDesc, instancingSrvHandleCPU);
 	//
 
-	
 	g_fallbackTexture = textureSrvHandleGPU0;
 
 	int currentBlendMode = kBlendModeNormal;
@@ -1760,6 +1756,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		//================================================================================================================================================
 
 			dxCommon->PreDraw();
+			srvManager->PreDraw();
 
 			ID3D12GraphicsCommandList* cmd = dxCommon->GetCommandList();
 			
@@ -1892,9 +1889,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			
 
 
-		#ifdef USE_IMGUI
-			ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), dxCommon->GetCommandList());
-		#endif
+		//#ifdef USE_IMGUI
+		//	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), dxCommon->GetCommandList());
+		//#endif
 
 			dxCommon->PostDraw();
 		}
@@ -1984,10 +1981,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	for (int i = 0; i < 2; ++i) {
 		delete objects[i];
 	}
+	delete imguiManager;
 	delete srvManager;
 	delete object3dCommon;
 	delete sprite;
 	delete spriteCommon;
+	dxCommon->Finalize();
 	delete dxCommon;
 	delete winApp;
 

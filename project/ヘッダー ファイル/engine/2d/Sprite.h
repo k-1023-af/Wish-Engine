@@ -83,6 +83,7 @@ private:
 	VertexData* vertexData = nullptr;
 	uint32_t* indexData_ = nullptr;
 	uint32_t textureIndex_ = 0;
+	std::string textureFilePath_;
 	Material* materialData = nullptr;
 	TransformationMatrix* transformationMatrixData = nullptr;
 
