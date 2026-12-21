@@ -23,6 +23,7 @@
 //#include <dinput.h>
 #include "ヘッダー ファイル/engine/DebugCamera.h"
 #include <wrl.h>
+#include "ヘッダー ファイル/engine/ImguiManager.h"
 #include "ヘッダー ファイル/engine/base/Input.h"
 #include "ヘッダー ファイル/engine/base/WinApp.h"
 #include "ヘッダー ファイル/engine/base/DirectXCommon.h"
@@ -37,16 +38,18 @@
 #include <ヘッダー ファイル/engine/3d/ModelCommon.h>
 #include <ヘッダー ファイル/engine/3d/Model.h>
 #include "ヘッダー ファイル/engine/3d/ModelManager.h"
-
+#include "ヘッダー ファイル/engine/ImguiManager.h"
 #include "externals/DirectXTex/DirectXTex.h"
 #include "externals/DirectXTex/d3dx12.h"
 
 #ifdef USE_IMGUI
+
 #include "externals/imgui/imgui.h"
 #include "externals/imgui/imgui_impl_dx12.h"
 #include "externals/imgui/imgui_impl_win32.h"
 //extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 #endif
+#include <ヘッダー ファイル/engine/base/SrvManager.h>
 
 
 #pragma comment(lib, "xaudio2.lib")
@@ -67,6 +70,13 @@ bool useInstancing = true;
 bool useEmitter = false;
 bool randomColor = false;
 bool fadeOut = false;
+
+bool isLight = false;
+
+bool showSprite = false;
+
+bool showModel1 = false;
+bool showModel2 = true;
 
 D3D12_BLEND_DESC CreateBlendDesc(int mode) {
 	D3D12_BLEND_DESC desc{};
@@ -116,149 +126,6 @@ D3D12_BLEND_DESC CreateBlendDesc(int mode) {
 	}
 
 	return desc;
-}
-
-ModelData LoadObjFile(const std::string& directoryPath, const std::string& filename) {
-
-	//1.中で必要となる変数の宣言
-	ModelData modelData;
-	std::vector<Vector4> positions;
-	std::vector<Vector3> normals;
-	std::vector<Vector2> texcoords;
-	std::string line;
-
-	//2.ファイルを開く
-	std::ifstream file(directoryPath + "/" + filename);
-	assert(file.is_open());
-	
-	//3.実際にファイルを読み、ModelDataを構築していく
-	while (std::getline(file, line)) {
-		std::string identifier;
-		std::istringstream s(line);
-		s >> identifier;
-
-		//identifierに応じた処理
-		if (identifier == "v") {
-			Vector4 position;
-			s >> position.x >> position.y >> position.z;
-			position.w = 1.0f;
-			positions.push_back(position);
-		}
-		else if (identifier == "vt") {
-			Vector2 texcoord;
-			s >> texcoord.x >> texcoord.y;
-			texcoords.push_back(texcoord);
-		}
-		else if (identifier == "vn") {
-			Vector3 normal;
-			s >> normal.x >> normal.y >> normal.z;
-			normals.push_back(normal);
-		}
-		//supports triangles, quads and genreal convex n-gons
-		else if (identifier == "f") {
-			std::vector<VertexData> faceVerts;
-			std::string vertexDefinition;
-
-			while (s >> vertexDefinition) {
-				// position/uv/normal 
-				std::istringstream v(vertexDefinition);
-				uint32_t elementIndices[3] = { 0,0,0 };
-
-				for (int32_t element = 0; element < 3; ++element) {
-					std::string index;
-					std::getline(v, index, '/');
-					if (!index.empty()) {
-						try {
-							elementIndices[element] = static_cast<uint32_t>(std::stoi(index));
-						}
-						catch (...) {
-							elementIndices[element] = 0;
-						}
-					}
-				}
-
-				// skip invalid position index
-				if (elementIndices[0] == 0 || elementIndices[0] > positions.size()) {
-					continue;
-				}
-
-				Vector4 position = positions[elementIndices[0] - 1];
-
-				Vector2 texcoord = { 0.0f, 0.0f };
-				if (elementIndices[1] > 0 && elementIndices[1] <= texcoords.size()) {
-					texcoord = texcoords[elementIndices[1] - 1];
-					texcoord.y = 1.0f - texcoord.y;	// flip v
-				}
-
-				Vector3 normal = { 0.0f, 0.0f, 1.0f };
-				if (elementIndices[2] > 0 && elementIndices[2] <= normals.size()) {
-					normal = normals[elementIndices[2] - 1];
-					normal.x *= -1.0f;	// keep existing flip
-				}
-
-				faceVerts.push_back({ position,texcoord,normal });
-			}
-			// triangle fan (0,i,i+1)
-			for (size_t i = 1; i + 1 < faceVerts.size(); ++i) {
-				
-				VertexData v0 = faceVerts[0];
-				VertexData v1 = faceVerts[i];
-				VertexData v2 = faceVerts[i + 1];
-
-				// Front face (keep your existing reversed winding if you need it)
-				modelData.vertices.push_back(v0);
-				modelData.vertices.push_back(v2);
-				modelData.vertices.push_back(v1);
-				
-				// Back face: opposite winding + flipped normals
-				VertexData b0 = v0; b0.normal.x = -b0.normal.x; b0.normal.y = -b0.normal.y; b0.normal.z = -b0.normal.z;
-				VertexData b1 = v1; b1.normal.x = -b1.normal.x; b1.normal.y = -b1.normal.y; b1.normal.z = -b1.normal.z;
-				VertexData b2 = v2; b2.normal.x = -b2.normal.x; b2.normal.y = -b2.normal.y; b2.normal.z = -b2.normal.z;
-
-				modelData.vertices.push_back(b0);
-				modelData.vertices.push_back(b1);  // opposite order of front
-				modelData.vertices.push_back(b2);
-				
-			}
-		}
-	}
-	//4.ModelDataを返す
-	return modelData;
-}
-
-MaterialData LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename) {
-	
-	//1.中で必要となる変数の宣言
-	ModelData modelData;
-	MaterialData materialData;
-	std::string line;
-
-	//2.ファイルを開く
-	std::ifstream file(directoryPath + "/" + filename);
-	assert(file.is_open());
-
-	//3.実際にファイルを読み、ModelDataを構築していく
-	while (std::getline(file, line)) {
-		std::string identifier;
-		std::istringstream s(line);
-		s >> identifier;
-
-		if (identifier == "map_Kd") {
-			std::string textureFilename;
-			s >> textureFilename;
-
-			materialData.textureFilePath = directoryPath + "/" + textureFilename;
-		}
-		else if (identifier == "mtllib") {
-			std::string materialFilename;
-			s >> materialFilename;
-
-			modelData.material = LoadMaterialTemplateFile(directoryPath, materialFilename);
-		}
-	}
-
-	//4.ModelDataを返す
-	return materialData;
 }
 
 SoundData SoundLoadWave(const char* filename) {
@@ -415,6 +282,8 @@ WorldTransform uvTransformSprite = {
 	{ 0.0f, 0.0f, 0.0f }, // rotate
 	{ 0.0f, 0.0f, 0.0f },  // translate
 };
+
+D3D12_GPU_DESCRIPTOR_HANDLE g_fallbackTexture = {};
 
 const float kDeltaTime = 1.0f / 60.0f;
 std::random_device seedGenerator;
@@ -617,6 +486,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	CoInitializeEx(0, COINIT_MULTITHREADED);
 
+	
+
+	//////////----------select model and texture data -------------------
+	int selectModel[2] = { 0, 0 };
+	int modelTexture[2][8] = {
+		{ 0, 0, 0, 0, 0, 0, 0, 0 },
+		{ 0, 0, 0, 0, 0, 0, 0, 0 },
+	};
+
 #pragma region
 	WinApp* winApp = nullptr;
 	winApp = new WinApp();
@@ -629,19 +507,38 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	DebugCamera debugCamera;
 	debugCamera.Initialize();
 
-	DirectXCommon* dxCommon = nullptr;
-	dxCommon = new DirectXCommon();
+	DirectXCommon* dxCommon = new DirectXCommon();
 	dxCommon->Initialize(winApp);
 
-	Object3dCommon* object3dCommon = nullptr;
-	object3dCommon = new Object3dCommon();
+	SrvManager* srvManager = new SrvManager();
+	srvManager->Initialize(dxCommon);
+
+	TextureManager::GetInstance()->Initialize(dxCommon, srvManager);
+
+	const char* textureFiles[] = {
+	"Resources/uvChecker.png",
+	"Resources/monsterBall.png",
+	"Resources/sample.png",
+	"Resources/checkerboard.png",
+	"Resources/grid.png",
+	"Resources/fence.png",
+	"Resources/particle.png"
+	};
+	const char* textureNames[] = {
+		"uvChecker", "monsterball", "sample", "checkerboard", "grid", "fence", "particle"
+	};
+
+	TextureManager* textureManager = TextureManager::GetInstance();
+	for (const char* path : textureFiles) {
+		textureManager->LoadTexture(path);
+	}
+
+
+	Object3dCommon* object3dCommon = new Object3dCommon();
 	object3dCommon->Initialize(dxCommon);
 
-	ModelCommon* modelCommon = nullptr;
-	modelCommon = new ModelCommon();
+	ModelCommon* modelCommon = new ModelCommon();
 	modelCommon->Initialize(dxCommon);
-
-	TextureManager::GetInstance()->Initialize(dxCommon);
 
 	SpriteCommon* spriteCommon = new SpriteCommon();
 	spriteCommon->Initialize(dxCommon);
@@ -649,14 +546,64 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	Sprite* sprite = new Sprite();
 	sprite->Initialize(spriteCommon, "Resources/uvChecker.png");
 
-	Object3d* object3d =  new Object3d();
-	object3d->Initialize(object3dCommon, "Resources/uvChecker.png");
+	ModelManager::GetInstance()->Initialize(dxCommon);
+
+	const char* modelFiles[] = {
+		"plane.obj",
+		"multiMesh.obj",
+		"axis.obj",
+		"multiMaterial.obj",
+		"utah_teapot.obj",
+		"bunny.obj",
+		"suzanne.obj",
+		"fence.obj"
+	};
+	//"sphere.obj" uses its own code?
+	const char* modelNames[] = {
+		"plane.obj",
+		"multiMesh.obj",
+		"axis.obj",
+		"multiMaterial.obj",
+		"utah_teapot.obj",
+		"bunny.obj",
+		"suzanne.obj",
+		"fence.obj"
+	};
+
+	const int numModels = IM_ARRAYSIZE(modelFiles);
+	selectModel[0] = std::clamp(selectModel[0], 0, numModels - 1);
+	selectModel[1] = std::clamp(selectModel[1], 0, numModels - 1);
+
+	//ModelData modelData[kModelCount]; 
+	//modelData[0] = LoadObjFile("Resources", "plane.obj");			// [0] 2D PLANE
+	//modelData[1] = LoadObjFile("Resources", "multiMesh.obj");		// [1] MULTI-MESH
+	//modelData[2] = LoadObjFile("Resources", "axis.obj");			// [2] AXIS
+	//modelData[3] = LoadObjFile("Resources", "multiMaterial.obj");	// [3] MULTI MATERIAL
+	//modelData[5] = LoadObjFile("Resources", "utah_teapot.obj");		// [5] UTAH_TEAPOT
+	//modelData[6] = LoadObjFile("Resources", "bunny.obj");			// [6] STANFORD_BUNNY
+	//modelData[7] = LoadObjFile("Resources", "suzanne.obj");			// [7] SUZANNE
+	//modelData[8] = LoadObjFile("Resources", "fence.obj");			// [8] FENCE
+	//	{
+	//		SphereMesh sphere = DrawSphere(16, 1);					// [4] SPHERE
+	//		modelData[4].vertices = std::move(sphere.vertices);
+	//	}
+
+	for (const char* name : modelFiles) {
+		ModelManager::GetInstance()->LoadModel(name);
+	}
+
+	Object3d* objects[2] = { nullptr, nullptr };
+	for (int i = 0; i < 2; ++i) {
+		objects[i] = new Object3d();
+		objects[i]->Initialize(object3dCommon, "Resources", "plane.obj");
+		objects[i]->SetModel(modelFiles[selectModel[i]]);
+	}
+#ifdef USE_IMGUI
+	ImguiManager* imguiManager = new ImguiManager();
+	imguiManager->Initialize(winApp, dxCommon, srvManager);
+#endif
 	
 #pragma endregion
-
-	ModelManager::GetInstance()->Initialize(dxCommon);
-	ModelManager::GetInstance()->LoadModel("plane.obj");
-	object3d->SetModel("plane.obj");
 
 	///-----SOUND DATA---------
 	ComPtr<IXAudio2> xAudio2;
@@ -1179,61 +1126,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	vertexResourceDesc.SampleDesc.Count = 1;
 	vertexResourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
 
-	///////  vertexResourceSprite
-	/*Microsoft::WRL::ComPtr<ID3D12Resource> vertexResourceSprite = dxCommon->CreateBufferResource(sizeof(VertexData) * 6);
-	vertexResourceSprite->SetName(L"vertexResourceSprite");
-
-	D3D12_VERTEX_BUFFER_VIEW vertexBufferViewSprite{};
-	vertexBufferViewSprite.BufferLocation = vertexResourceSprite->GetGPUVirtualAddress();
-	vertexBufferViewSprite.SizeInBytes = sizeof(VertexData) * 6;
-	vertexBufferViewSprite.StrideInBytes = sizeof(VertexData);
-
-	VertexData* vertexDataSprite = nullptr;
-	vertexResourceSprite->Map(0, nullptr, reinterpret_cast<void**>(&vertexDataSprite));
-	vertexDataSprite[0].position = { 0.0f, 360.0f, 0.0f, 1.0f };
-	vertexDataSprite[0].texcoord = { 0.0f, 1.0f };
-	vertexDataSprite[0].normal.x = vertexDataSprite[0].position.x;
-	vertexDataSprite[0].normal.y = vertexDataSprite[0].position.y;
-	vertexDataSprite[0].normal.z = vertexDataSprite[0].position.z;
-
-	vertexDataSprite[1].position = { 0.0f, 0.0f, 0.0f, 1.0f };
-	vertexDataSprite[1].texcoord = { 0.0f, 0.0f };
-	vertexDataSprite[1].normal.x = vertexDataSprite[1].position.x;
-	vertexDataSprite[1].normal.y = vertexDataSprite[1].position.y;
-	vertexDataSprite[1].normal.z = vertexDataSprite[1].position.z;
-
-	vertexDataSprite[2].position = { 640.0f, 360.0f, 0.0f, 1.0f };
-	vertexDataSprite[2].texcoord = { 1.0f, 1.0f };
-	vertexDataSprite[2].normal.x = vertexDataSprite[2].position.x;
-	vertexDataSprite[2].normal.y = vertexDataSprite[2].position.y;
-	vertexDataSprite[2].normal.z = vertexDataSprite[2].position.z;
-
-	vertexDataSprite[3].position = { 0.0f, 0.0f, 0.0f, 1.0f };
-	vertexDataSprite[3].texcoord = { 0.0f, 0.0f };
-	vertexDataSprite[3].normal.x = vertexDataSprite[3].position.x;
-	vertexDataSprite[3].normal.y = vertexDataSprite[3].position.y;
-	vertexDataSprite[3].normal.z = vertexDataSprite[3].position.z;
-
-	vertexDataSprite[4].position = { 640.0f, 0.0f, 0.0f, 1.0f };
-	vertexDataSprite[4].texcoord = { 1.0f, 0.0f };
-	vertexDataSprite[4].normal.x = vertexDataSprite[4].position.x;
-	vertexDataSprite[4].normal.y = vertexDataSprite[4].position.y;
-	vertexDataSprite[4].normal.z = vertexDataSprite[4].position.z;
-
-	vertexDataSprite[5].position = { 640.0f, 360.0f, 0.0f, 1.0f };
-	vertexDataSprite[5].texcoord = { 1.0f, 1.0f };
-	vertexDataSprite[5].normal.x = vertexDataSprite[5].position.x;
-	vertexDataSprite[5].normal.y = vertexDataSprite[5].position.y;
-	vertexDataSprite[5].normal.z = vertexDataSprite[5].position.z;*/
-
-	//////transform 
-	//Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResourceSprite = dxCommon->CreateBufferResource(sizeof(TransformationMatrix));
-	//transformationMatrixResourceSprite->SetName(L"transformationMatrixResourceSprite");
-	//Matrix4x4* transformationMatrixDataSprite = nullptr;
-	//transformationMatrixResourceSprite->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixDataSprite));
-	//*transformationMatrixDataSprite = MakeIdentity4x4(*transformationMatrixDataSprite);
-
-	//WorldTransform transformSprite{ { 1.0f, 1.0f, 1.0f}, { 0.0f, 0.0f, 0.0f }, {0.0f, 0.0f, 0.0f} };
+	
 
 	std::vector<Sprite*> sprites;
 	for (uint32_t i = 0; i < 5; ++i) {
@@ -1311,64 +1204,54 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	////Process screen Back Buffer to Front Buffer (Screen Swap)
 	
-	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU0 = dxCommon->GetSRVCPUDescriptorHandle(1);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU0 = dxCommon->GetSRVGPUDescriptorHandle(1);
+	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU0 = srvManager->GetCPUDescriptorHandle(1);
+	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU0 = srvManager->GetGPUDescriptorHandle(1);
 	dxCommon->GetDevice()->CreateShaderResourceView(textureResource0.Get(), &srvDesc0, textureSrvHandleCPU0);
 	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU1 = dxCommon->GetSRVCPUDescriptorHandle(2);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU1 = dxCommon->GetSRVGPUDescriptorHandle(2);
+	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU1 = srvManager->GetCPUDescriptorHandle(2);
+	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU1 = srvManager->GetGPUDescriptorHandle(2);
 	dxCommon->GetDevice()->CreateShaderResourceView(textureResource1.Get(), &srvDesc1, textureSrvHandleCPU1);
 	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU2 = dxCommon->GetSRVCPUDescriptorHandle(3);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU2 = dxCommon->GetSRVGPUDescriptorHandle(3);
+	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU2 = srvManager->GetCPUDescriptorHandle(3);
+	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU2 = srvManager->GetGPUDescriptorHandle(3);
 	dxCommon->GetDevice()->CreateShaderResourceView(textureResource2.Get(), &srvDesc2, textureSrvHandleCPU2);
 	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU3 = dxCommon->GetSRVCPUDescriptorHandle(4);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU3 = dxCommon->GetSRVGPUDescriptorHandle(4);
+	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU3 = srvManager->GetCPUDescriptorHandle(4);
+	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU3 = srvManager->GetGPUDescriptorHandle(4);
 	dxCommon->GetDevice()->CreateShaderResourceView(textureResource3.Get(), &srvDesc3, textureSrvHandleCPU3);
 	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU4 = dxCommon->GetSRVCPUDescriptorHandle(5);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU4 = dxCommon->GetSRVGPUDescriptorHandle(5);
+	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU4 = srvManager->GetCPUDescriptorHandle(5);
+	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU4 = srvManager->GetGPUDescriptorHandle(5);
 	dxCommon->GetDevice()->CreateShaderResourceView(textureResource4.Get(), &srvDesc4, textureSrvHandleCPU4);
 	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU5 = dxCommon->GetSRVCPUDescriptorHandle(6);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU5 = dxCommon->GetSRVGPUDescriptorHandle(6);
+	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU5 = srvManager->GetCPUDescriptorHandle(6);
+	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU5 = srvManager->GetGPUDescriptorHandle(6);
 	dxCommon->GetDevice()->CreateShaderResourceView(textureResource5.Get(), &srvDesc5, textureSrvHandleCPU5);
 	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU6 = dxCommon->GetSRVCPUDescriptorHandle(7);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU6 = dxCommon->GetSRVGPUDescriptorHandle(7);
+	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU6 = srvManager->GetCPUDescriptorHandle(7);
+	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU6 = srvManager->GetGPUDescriptorHandle(7);
 	dxCommon->GetDevice()->CreateShaderResourceView(textureResource6.Get(), &srvDesc6, textureSrvHandleCPU6);
 	
 	// Instance structured buffer SRV for Particle VS (use free descriptor index 7; avoid texture slots)
-	D3D12_CPU_DESCRIPTOR_HANDLE instancingSrvHandleCPU = dxCommon->GetSRVCPUDescriptorHandle(8);
-	D3D12_GPU_DESCRIPTOR_HANDLE instancingSrvHandleGPU = dxCommon->GetSRVGPUDescriptorHandle(8);
+	D3D12_CPU_DESCRIPTOR_HANDLE instancingSrvHandleCPU = srvManager->GetCPUDescriptorHandle(8);
+	D3D12_GPU_DESCRIPTOR_HANDLE instancingSrvHandleGPU = srvManager->GetGPUDescriptorHandle(8);
 	dxCommon->GetDevice()->CreateShaderResourceView(instanceWVPResource.Get(), &instancingSrvDesc, instancingSrvHandleCPU);
 	//
+
+	g_fallbackTexture = textureSrvHandleGPU0;
+
 	int currentBlendMode = kBlendModeNormal;
 	//float clearColor[] = { 0.1f, 0.25f, 0.5f, 1.0f };
 
-	bool isLight = false;
-
-	bool showSprite = false;
-
-	bool showModel1 = false;
-	bool showModel2 = true;
-
-	//////////----------select model and texture data -------------------
-	int selectModel[2] = { 0, 0 };
-	int modelTexture[2][8] = {
-		{ 0, 0, 0, 0, 0, 0, 0, 0 },
-		{ 0, 0, 0, 0, 0, 0, 0, 0 },
-	};
+	
 
 	WorldTransform transformModel[2] = {
 		{{ 1.0f, 1.0f, 1.0f}, { 0.0f, 0.0f, 0.0f }, {0.0f, 0.0f, 5.0f}},
 		{{ 1.0f, 1.0f, 1.0f}, { 0.0f, 0.0f, 0.0f }, {-2.0f, 0.0f, 5.0f}},
 	};
 
-	const char* modelNames[] = { "plane.obj", "multiMesh.obj", "axis.obj", "multiMaterial.obj" , "Sphere.obj", "utah_teapot.obj", "bunny.obj", "suzanne.obj", "fence.obj"};
-	const char* textureNames[] = { "uvChecker", "monsterball", "sample", "checkerboard", "grid", "fence", "particle" };
+	//const char* modelNames[] = { "plane.obj", "multiMesh.obj", "axis.obj", "multiMaterial.obj" , "Sphere.obj", "utah_teapot.obj", "bunny.obj", "suzanne.obj", "fence.obj"};
+	//const char* textureNames[] = { "uvChecker", "monsterball", "sample", "checkerboard", "grid", "fence", "particle" };
 
 	D3D12_GPU_DESCRIPTOR_HANDLE textureHandles[7] = {
 		textureSrvHandleGPU0,
@@ -1382,50 +1265,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	const int kModelCount = 9;
 	
-	ModelData modelData[kModelCount]; 
-	modelData[0] = LoadObjFile("Resources", "plane.obj");			// [0] 2D PLANE
-	modelData[1] = LoadObjFile("Resources", "multiMesh.obj");		// [1] MULTI-MESH
-	modelData[2] = LoadObjFile("Resources", "axis.obj");			// [2] AXIS
-	modelData[3] = LoadObjFile("Resources", "multiMaterial.obj");	// [3] MULTI MATERIAL
-	modelData[5] = LoadObjFile("Resources", "utah_teapot.obj");		// [5] UTAH_TEAPOT
-	modelData[6] = LoadObjFile("Resources", "bunny.obj");			// [6] STANFORD_BUNNY
-	modelData[7] = LoadObjFile("Resources", "suzanne.obj");			// [7] SUZANNE
-	modelData[8] = LoadObjFile("Resources", "fence.obj");			// [8] FENCE
-		{
-			SphereMesh sphere = DrawSphere(16, 1);					// [4] SPHERE
-			modelData[4].vertices = std::move(sphere.vertices);
-		}
 	
-	
-	Microsoft::WRL::ComPtr<ID3D12Resource> modelVertexResources[kModelCount];
-	D3D12_VERTEX_BUFFER_VIEW modelVertexBufferViews[kModelCount];
-
-	for (int i = 0; i < kModelCount; ++i) {
-
-		// Never create a zero-size buffer
-		size_t vertexCount = modelData[i].vertices.size();
-		if (vertexCount == 0) {
-			// keep the resource null / invalid so we can skip drawing later
-			modelVertexResources[i].Reset();
-			modelVertexBufferViews[i] = {};
-			continue;
-		}
-
-		modelVertexResources[i] = dxCommon->CreateBufferResource(sizeof(VertexData) * vertexCount);
-
-		modelVertexBufferViews[i].BufferLocation =
-			modelVertexResources[i]->GetGPUVirtualAddress();
-		modelVertexBufferViews[i].SizeInBytes =
-			UINT(sizeof(VertexData) * modelData[i].vertices.size());
-		modelVertexBufferViews[i].StrideInBytes = sizeof(VertexData);
-
-		VertexData* mapped = nullptr;
-		modelVertexResources[i]->Map(0, nullptr, reinterpret_cast<void**>(&mapped));
-		std::memcpy(mapped, modelData[i].vertices.data(),
-			sizeof(VertexData) * modelData[i].vertices.size());
-		modelVertexResources[i]->Unmap(0, nullptr);
-	}
-	////////////////-----------------------------------------------
 
 	dxCommon->ExecuteAndWait();
 	TextureManager::GetInstance()->ReleaseIntermediateResources();
@@ -1452,6 +1292,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		if (input->TriggerKey(DIK_0)) {
 			OutputDebugStringA("Hit 0\n");
 		}
+
 		//============================================================
 		
 		
@@ -1642,12 +1483,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		//}
 
 #ifdef USE_IMGUI
-			ImGui_ImplDX12_NewFrame();
-			ImGui_ImplWin32_NewFrame();
-			ImGui::NewFrame();
+//
+			imguiManager->Begin();
 
-			//ImGui::ShowDemoWindow();
+			ImGui::ShowDemoWindow();
 
+			//
 			ImGui::Begin("UV Editor (SHARED to Model and Sprite)");
 			// UV Transform
 			ImGui::DragFloat2("UVScale", &uvTransformSprite.scale.x, 0.01f, -10.0f, 10.0f);
@@ -1931,12 +1772,16 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			ImGui::End();
 
 			ImGui::Render();
+
+			imguiManager->End();
+
 #endif
 		//================================================================================================================================================
 		// Draw Start
 		//================================================================================================================================================
 
 			dxCommon->PreDraw();
+			srvManager->PreDraw();
 
 			ID3D12GraphicsCommandList* cmd = dxCommon->GetCommandList();
 			
@@ -1962,47 +1807,72 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 
 			//// 2. ModelData
+			///////////////////if (showModel1) {
+			///////////////////	cmd->SetGraphicsRootSignature(dxCommon->rootSignature.Get());
+			///////////////////	cmd->SetPipelineState(dxCommon->graphicsPipelineStates[currentBlendMode].Get());
+			///////////////////
+			///////////////////	cmd->SetGraphicsRootConstantBufferView(1, sprite->GetMaterialResource()->GetGPUVirtualAddress());
+			///////////////////	cmd->SetGraphicsRootConstantBufferView(3, materialResourceLight->GetGPUVirtualAddress());
+			///////////////////	
+			///////////////////	object3dCommon->CommonDrawSettings();
+			///////////////////
+			///////////////////	int idx = selectModel[0];
+			///////////////////	if (modelData[idx].vertices.size() > 0 && modelVertexResources[idx]) {
+			///////////////////		cmd->SetGraphicsRootConstantBufferView(0, modelWVPResource[0]->GetGPUVirtualAddress());
+			///////////////////		cmd->SetGraphicsRootDescriptorTable(2, textureHandles[modelTexture[0][idx]]);
+			///////////////////		cmd->IASetVertexBuffers(0, 1, &modelVertexBufferViews[idx]);
+			///////////////////		cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+			///////////////////		cmd->DrawInstanced(UINT(modelData[idx].vertices.size()), 1, 0, 0);
+			///////////////////	}
+			///////////////////}
+
+			
+
 			if (showModel1) {
-				cmd->SetGraphicsRootSignature(dxCommon->rootSignature.Get());
-				cmd->SetPipelineState(dxCommon->graphicsPipelineStates[currentBlendMode].Get());
+				objects[0]->SetModel(modelFiles[selectModel[0]]);
+				objects[0]->SetScale(transformModel[0].scale);
+				objects[0]->SetRotate(transformModel[0].rotate);
+				objects[0]->SetTranslate(transformModel[0].translate);
 
-				cmd->SetGraphicsRootConstantBufferView(1, sprite->GetMaterialResource()->GetGPUVirtualAddress());
-				cmd->SetGraphicsRootConstantBufferView(3, materialResourceLight->GetGPUVirtualAddress());
-				
+				objects[0]->SetCameraTransform(cameraTransform);
+
+				objects[0]->Update();
 				object3dCommon->CommonDrawSettings();
-
-				int idx = selectModel[0];
-				if (modelData[idx].vertices.size() > 0 && modelVertexResources[idx]) {
-					cmd->SetGraphicsRootConstantBufferView(0, modelWVPResource[0]->GetGPUVirtualAddress());
-					cmd->SetGraphicsRootDescriptorTable(2, textureHandles[modelTexture[0][idx]]);
-					cmd->IASetVertexBuffers(0, 1, &modelVertexBufferViews[idx]);
-					cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-					cmd->DrawInstanced(UINT(modelData[idx].vertices.size()), 1, 0, 0);
-				}
+				objects[0]->Draw();
 			}
 
-			OutputDebugStringA(std::format("Model2 idx={} verts={} tex={}\n",
-				selectModel[1],
-				modelData[selectModel[1]].vertices.size(),
-				modelTexture[1][selectModel[1]]).c_str());
 
+			///OutputDebugStringA(std::format("Model2 idx={} verts={} tex={}\n",
+			///	selectModel[1],
+			///	modelData[selectModel[1]].vertices.size(),
+			///	modelTexture[1][selectModel[1]]).c_str());
+			///
 			if (showModel2 && drawCount > 0) {
-				// Particle root : [0] = VS structured buffer, [1] = PS material, [2] = PS texture
-				cmd->SetGraphicsRootSignature(dxCommon->particleRootSignature.Get());
-				cmd->SetPipelineState(dxCommon->particlePipelineStates[currentBlendMode].Get());
-				
-				cmd->SetGraphicsRootDescriptorTable(0, instancingSrvHandleGPU);
-				cmd->SetGraphicsRootConstantBufferView(1, sprite->GetMaterialResource()->GetGPUVirtualAddress());
+				//Particle root : [0] = VS structured buffer, [1] = PS material, [2] = PS texture
+				//cmd->SetGraphicsRootSignature(dxCommon->particleRootSignature.Get());
+				//cmd->SetPipelineState(dxCommon->particlePipelineStates[currentBlendMode].Get());
+				//
+				//cmd->SetGraphicsRootDescriptorTable(0, instancingSrvHandleGPU);
+				//cmd->SetGraphicsRootConstantBufferView(1, sprite->GetMaterialResource()->GetGPUVirtualAddress());
+			
+				objects[1]->SetModel(modelFiles[selectModel[1]]);
+				objects[1]->SetScale(transformModel[1].scale);
+				objects[1]->SetRotate(transformModel[1].rotate);
+				objects[1]->SetTranslate(transformModel[1].translate);
 
+				objects[1]->SetCameraTransform(cameraTransform);
+
+				objects[1]->Update();
 				object3dCommon->CommonDrawSettings();
-
-				int idx = selectModel[1];
-				if (modelData[idx].vertices.size() > 0 && modelVertexResources[idx]) {
-					cmd->SetGraphicsRootDescriptorTable(2, textureHandles[modelTexture[1][idx]]);
-					cmd->IASetVertexBuffers(0, 1, &modelVertexBufferViews[idx]);
-					cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-					cmd->DrawInstanced(UINT(modelData[idx].vertices.size()), drawCount, 0, 0); //change 1 to kNumInstance (Particle )
-				}
+				objects[1]->Draw();
+			
+				//int idx = selectModel[1];
+				//if (modelData[idx].vertices.size() > 0 && modelVertexResources[idx]) {
+				//	cmd->SetGraphicsRootDescriptorTable(2, textureHandles[modelTexture[1][idx]]);
+				//	cmd->IASetVertexBuffers(0, 1, &modelVertexBufferViews[idx]);
+				//	cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+				//	cmd->DrawInstanced(UINT(modelData[idx].vertices.size()), drawCount, 0, 0); //change 1 to kNumInstance (Particle )
+				//}
 			}
 			// Switch back to Object3d for sprite
 
@@ -2039,8 +1909,17 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			//////////////////////////cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_LINELIST);
 			//////////////////////////cmd->DrawInstanced(lineVertexCount, 1, 0, 0);
 			
+
+
+			
+
+
+		//#ifdef USE_IMGUI
+		//	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), dxCommon->GetCommandList());
+		//#endif
+
 		#ifdef USE_IMGUI
-			ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), dxCommon->GetCommandList());
+			imguiManager->Draw();
 		#endif
 
 			dxCommon->PostDraw();
@@ -2057,9 +1936,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	//=========================================================================================================================================================
 
 #ifdef USE_IMGUI
-	ImGui_ImplDX12_Shutdown();
-	ImGui_ImplWin32_Shutdown();
-	ImGui::DestroyContext();
+	imguiManager->Finalize();
 #endif
 	
 	////Close Handle / Close Window
@@ -2074,16 +1951,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	xAudio2.Reset();
 
-	// ---- Explicit ComPtr::Reset (order roughly reverse of creation) ----
-	for (int i = 0; i < kModelCount; ++i)
-		modelVertexResources[i].Reset();
-
 	for (int i = 0; i < 2; ++i)
 		modelWVPResource[i].Reset();
 
-	//vertexResourceSprite.Reset();
-	//indexResourceSprite.Reset();
-	//transformationMatrixResourceSprite.Reset();
 	wvpResource.Reset();
 	materialResource.Reset();
 	materialResourceSprite.Reset();
@@ -2135,10 +2005,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		delete sprites[i];
 	}
 	delete input;
-	delete object3d;
+	for (int i = 0; i < 2; ++i) {
+		delete objects[i];
+	}
+	delete imguiManager;
+	delete srvManager;
 	delete object3dCommon;
 	delete sprite;
 	delete spriteCommon;
+	dxCommon->Finalize();
 	delete dxCommon;
 	delete winApp;
 

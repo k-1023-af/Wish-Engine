@@ -32,7 +32,7 @@ void ModelManager::LoadModel(const std::string& filePath)
 	if (models.contains(filePath)) { return; }
 
 	std::unique_ptr<Model> model = std::make_unique<Model>();
-	model->Initialize(modelCommon, "resources", filePath);
+	model->Initialize(modelCommon, "Resources", filePath);
 
 	models.insert(std::make_pair(filePath, std::move(model)));
 

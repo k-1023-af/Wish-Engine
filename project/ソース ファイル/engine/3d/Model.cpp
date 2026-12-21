@@ -33,7 +33,15 @@ Model::ModelData Model::LoadObjFile(const std::string& directoryPath, const std:
 	std::vector<Vector2> texcoords;
 	std::string line;
 
-	std::ifstream file(directoryPath + "/" + filename);
+	//std::ifstream file(directoryPath + "/" + filename);
+	std::string fullPath = directoryPath + "/" + filename;
+	OutputDebugStringA(("Trying to open: " + fullPath + "\n").c_str());
+
+	std::ifstream file(fullPath);
+	if (!file.is_open()) {
+		OutputDebugStringA("FAILED to open file!\n");
+	}
+
 	assert(file.is_open());
 
 	while (std::getline(file, line)) {
@@ -127,7 +135,7 @@ void Model::Initialize(ModelCommon* modelCommon, const std::string& directoryPat
 	assert(modelCommon);
 	this->modelCommon = modelCommon;
 
-	modelData = LoadObjFile(directoryPath, filename);
+	modelData = LoadObjFile("Resources", filename);
 	assert(!modelData.vertices.empty());
 	
 	VertexResource();
@@ -135,7 +143,7 @@ void Model::Initialize(ModelCommon* modelCommon, const std::string& directoryPat
 
 	if (!modelData.material.textureFilePath.empty()) {
 		TextureManager::GetInstance()->LoadTexture(modelData.material.textureFilePath);
-		modelData.material.textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(modelData.material.textureFilePath);
+		//modelData.material.textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(modelData.material.textureFilePath);
 	}
 }
 
@@ -146,20 +154,28 @@ void Model::Draw()
 	//SRV DescriptorTable header settings
 	//DrawCall
 
+	// Root signature layout (object path):
+	// [0] CBV b0 VS	→ TransformationMatrix (WVP + World)
+	// [1] CBV b0 PS	→ Material
+	// [2] Table t0 PS	→ Texture
+	// [3] CBV b1 PS	→ DirectionalLight
+
 	if (!modelCommon || !vertexResource_ || !materialResource_) { return; }
 
 	ID3D12GraphicsCommandList* cmd = modelCommon->GetDxCommon()->GetCommandList();
 
 	cmd->IASetVertexBuffers(0, 1, &vertexBufferView);
 	cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	cmd->SetGraphicsRootConstantBufferView(1, materialResource_->GetGPUVirtualAddress());
 
-	//cmd->SetGraphicsRootConstantBufferView(0, transformationMatrixResource_->GetGPUVirtualAddress());
-	cmd->SetGraphicsRootConstantBufferView(3, materialResource_->GetGPUVirtualAddress());
+	extern D3D12_GPU_DESCRIPTOR_HANDLE g_fallbackTexture;
+	D3D12_GPU_DESCRIPTOR_HANDLE texHandle = g_fallbackTexture;
 
-	if (modelData.material.textureIndex != 0) {
-		cmd->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(modelData.material.textureIndex));
+	if (!modelData.material.textureFilePath.empty()) {
+		texHandle = TextureManager::GetInstance()->GetSrvHandleGPU(modelData.material.textureFilePath);
 	}
-	//cmd->SetGraphicsRootConstantBufferView(0, directionalLightResource_->GetGPUVirtualAddress());
+	
+	cmd->SetGraphicsRootDescriptorTable(2, texHandle);
 
 	cmd->DrawInstanced(static_cast<UINT>(modelData.vertices.size()), 1, 0, 0);
 }
@@ -190,6 +206,8 @@ void Model::MaterialResource()
 
 	materialData->color = { 1.0f, 1.0f, 1.0f, 1.0f }; //Lighting color
 	materialData->enableLighting = 0;
+	materialData->lightingMode = 1;
+	materialData->halfLambertPower = 2.0f;
 	materialData->uvTransform;
 	MakeIdentity4x4(materialData->uvTransform);
 }

@@ -1,10 +1,10 @@
 #include "ヘッダー ファイル/engine/base/TextureManager.h"
+#include "ヘッダー ファイル/engine/base/SrvManager.h"
+#include <cassert>
 
 using namespace StringUtility;
 
-
 TextureManager* TextureManager::instance = nullptr;
-
 uint32_t TextureManager::kSRVIndexTop = 1;
 
 TextureManager* TextureManager::GetInstance()
@@ -16,11 +16,13 @@ TextureManager* TextureManager::GetInstance()
 	return instance;
 }
 
-void TextureManager::Initialize(DirectXCommon* dxCommon)
+void TextureManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager)
 {
 	assert(dxCommon);
+	assert(srvManager);
 	dxCommon_ = dxCommon;
-	textureDatas.reserve(DirectXCommon::kMaxSRVCount); 
+	srvManager_ = srvManager;
+	textureDatas.reserve(SrvManager::kMaxSRVCount); 
 }
 
 void TextureManager::Finalize()
@@ -34,15 +36,20 @@ void TextureManager::Finalize()
 
 void TextureManager::LoadTexture(const std::string& filePath)
 {
-	auto it = std::find_if(
-		textureDatas.begin(),
-		textureDatas.end(),
-		[&](TextureData& textureData) { return textureData.filePath == filePath; }
-	);
-
-	if (it != textureDatas.end()) { return; }
+	//auto it = std::find_if(
+	//	textureDatas.begin(),
+	//	textureDatas.end(),
+	//	[&](TextureData& textureData) { return textureData.filePath == filePath; }
+	//);
+	//if (it != textureDatas.end()) { return; }
 
 	assert(dxCommon_ && "TextureManager::Initialize must be called first");
+
+	if (textureDatas.contains(filePath)) {
+		return;
+	}
+
+	assert(srvManager_->CanAllocate());
 
 	DirectX::ScratchImage image{};
 	std::wstring wpath = ConvertString(filePath);
@@ -57,76 +64,82 @@ void TextureManager::LoadTexture(const std::string& filePath)
 
 	//textureDatas.resize(textureDatas.size() + 1); // Increase the size of the vector to accommodate the new texture
 	//TextureData& textureData = textureDatas.back(); // Get a reference to the newly added TextureData
-	TextureData textureData{};
+	TextureData& textureData = textureDatas[filePath];
 	textureData.filePath = filePath;
 	textureData.metadata = metadata;
 	textureData.resource = dxCommon_->CreateTextureResource(textureData.metadata);
 	assert(textureData.resource);
 
 	//uint32_t srvIndex = static_cast<uint32_t>(textureDatas.size() - 1) + kSRVIndexTop;
-	uint32_t srvIndex = static_cast<uint32_t>(textureDatas.size()) + kSRVIndexTop;
-	assert(textureDatas.size() + kSRVIndexTop < DirectXCommon::kMaxSRVCount);
+	//uint32_t srvIndex = static_cast<uint32_t>(textureDatas.size()) + kSRVIndexTop;
+	//assert(textureDatas.size() + kSRVIndexTop < DirectXCommon::kMaxSRVCount);
 
-	textureData.srvHandleCPU = dxCommon_->GetSRVCPUDescriptorHandle(srvIndex);
-	textureData.srvHandleGPU = dxCommon_->GetSRVGPUDescriptorHandle(srvIndex);
+	textureData.srvIndex = srvManager_->Allocate();
+	textureData.srvHandleCPU = srvManager_->GetCPUDescriptorHandle(textureData.srvIndex);
+	textureData.srvHandleGPU = srvManager_->GetGPUDescriptorHandle(textureData.srvIndex);
+	//textureData.srvHandleCPU = dxCommon_->GetSRVCPUDescriptorHandle(srvIndex);
+	//textureData.srvHandleGPU = dxCommon_->GetSRVGPUDescriptorHandle(srvIndex);
 
+	srvManager_->CreateSRVforTexture2D(textureData.srvIndex, textureData.resource.Get(), metadata.format, static_cast<UINT>(metadata.mipLevels));
 
-	D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
-	srvDesc.Format = metadata.format;
-	srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-	srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
-	srvDesc.Texture2D.MipLevels = static_cast<UINT>(metadata.mipLevels);
+	//D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
+	//srvDesc.Format = metadata.format;
+	//srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+	//srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+	//srvDesc.Texture2D.MipLevels = static_cast<UINT>(metadata.mipLevels);
 
-	dxCommon_->GetDevice()->CreateShaderResourceView(textureData.resource.Get(), &srvDesc, textureData.srvHandleCPU);
+	//dxCommon_->GetDevice()->CreateShaderResourceView(textureData.resource.Get(), &srvDesc, textureData.srvHandleCPU);
 
 	textureData.intermediateResource = dxCommon_->UploadTextureData(textureData.resource.Get(), mipImages);
 
-	textureDatas.push_back(std::move(textureData));
+	//textureDatas.push_back(std::move(textureData));
 }
 
 void TextureManager::ReleaseIntermediateResources()
 {
-	for (auto& textureData : textureDatas) {
+	for (auto& [key, textureData] : textureDatas) {
 		textureData.intermediateResource.Reset();
 	}
 }
 
 uint32_t TextureManager::GetTextureIndexByFilePath(const std::string& filePath)
 {
-	auto it = std::find_if(
-		textureDatas.begin(),
-		textureDatas.end(),
-		[&](TextureData& textureData) { return textureData.filePath == filePath; }
-	);
-	if (it != textureDatas.end()) {
-		uint32_t textureIndex = static_cast<uint32_t>(std::distance(textureDatas.begin(), it));
-		return textureIndex;
-	}
-
-	assert(0);
-	return 0;
-
+	//auto it = std::find_if(
+	//	textureDatas.begin(),
+	//	textureDatas.end(),
+	//	[&](TextureData& textureData) { return textureData.filePath == filePath; }
+	//);
+	//if (it != textureDatas.end()) {
+	//	uint32_t textureIndex = static_cast<uint32_t>(std::distance(textureDatas.begin(), it));
+	//	return textureIndex;
+	//}
+	//
+	//assert(0);
+	//return 0;
+	assert(textureDatas.contains(filePath));
+	return textureDatas.at(filePath).srvIndex;
 }
 
-D3D12_GPU_DESCRIPTOR_HANDLE TextureManager::GetSrvHandleGPU(uint32_t textureIndex)
+uint32_t TextureManager::GetSrvIndex(const std::string& filePath)
 {
-	assert(textureIndex < textureDatas.size());
-
-	TextureData& textureData = textureDatas[textureIndex];
-	return textureData.srvHandleGPU;
+	assert(textureDatas.contains(filePath));
+	return textureDatas.at(filePath).srvIndex;
 }
 
-ID3D12Resource* TextureManager::GetTextureResource(uint32_t textureIndex) const
+D3D12_GPU_DESCRIPTOR_HANDLE TextureManager::GetSrvHandleGPU(const std::string& filePath)
 {
-	assert(textureIndex < textureDatas.size());
-
-	return textureDatas[textureIndex].resource.Get();
+	assert(textureDatas.contains(filePath));
+	return textureDatas.at(filePath).srvHandleGPU;
 }
 
-const DirectX::TexMetadata& TextureManager::GetMetaData(uint32_t textureIndex)
+ID3D12Resource* TextureManager::GetTextureResource(const std::string& filePath) const
 {
-	assert(textureIndex < textureDatas.size());
+	assert(textureDatas.contains(filePath));
+	return textureDatas.at(filePath).resource.Get();
+}
 
-	TextureData& textureData = textureDatas[textureIndex];
-	return textureData.metadata;
+const DirectX::TexMetadata& TextureManager::GetMetaData(const std::string& filePath)
+{
+	assert(textureDatas.contains(filePath));
+	return textureDatas.at(filePath).metadata;
 }
