@@ -183,6 +183,7 @@
     <ClCompile Include="ソース ファイル\engine\base\TextureManager.cpp" />
     <ClCompile Include="ソース ファイル\engine\base\WinApp.cpp" />
     <ClCompile Include="ソース ファイル\engine\DebugCamera.cpp" />
+    <ClCompile Include="ソース ファイル\engine\ImguiManager.cpp" />
     <ClCompile Include="ソース ファイル\engine\main.cpp" />
     <ClCompile Include="ソース ファイル\engine\math\Function.cpp" />
   </ItemGroup>
@@ -203,6 +204,7 @@
     <ClInclude Include="ヘッダー ファイル\engine\base\TextureManager.h" />
     <ClInclude Include="ヘッダー ファイル\engine\base\WinApp.h" />
     <ClInclude Include="ヘッダー ファイル\engine\DebugCamera.h" />
+    <ClInclude Include="ヘッダー ファイル\engine\ImguiManager.h" />
     <ClInclude Include="ヘッダー ファイル\engine\math\Function.h" />
   </ItemGroup>
   <ItemGroup>

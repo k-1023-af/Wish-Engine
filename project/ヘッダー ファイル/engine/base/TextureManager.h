@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <wrl.h>
+#include <unordered_map>
 #include <externals/DirectXTex/d3dx12.h>
 #include <externals/DirectXTex/DirectXTex.h>
 #include <ヘッダー ファイル/engine/base/DirectXCommon.h>
@@ -16,9 +17,14 @@ public:
 
 	void LoadTexture(const std::string& filePath);
 	void ReleaseIntermediateResources();
+
+	//=======================================================================
+	// Getters
+	//=======================================================================
 	uint32_t GetTextureIndexByFilePath(const std::string& filePath);
-	D3D12_GPU_DESCRIPTOR_HANDLE GetSrvHandleGPU(uint32_t textureIndex);
-	const DirectX::TexMetadata& GetMetaData(uint32_t textureIndex);
+	uint32_t GetSrvIndex(const std::string& filePath);
+	D3D12_GPU_DESCRIPTOR_HANDLE GetSrvHandleGPU(const std::string& filePath);
+	const DirectX::TexMetadata& GetMetaData(const std::string& filePath);
 	ID3D12Resource* GetTextureResource(uint32_t textureIndex) const;
 
 private:
@@ -32,10 +38,12 @@ private:
 		DirectX::TexMetadata metadata;
 		Microsoft::WRL::ComPtr<ID3D12Resource> resource;
 		Microsoft::WRL::ComPtr<ID3D12Resource> intermediateResource;
+		uint32_t srvIndex;
 		D3D12_CPU_DESCRIPTOR_HANDLE srvHandleCPU;
 		D3D12_GPU_DESCRIPTOR_HANDLE srvHandleGPU;
 	};
-	std::vector<TextureData> textureDatas;
+	//std::vector<TextureData> textureDatas;
+	std::unordered_map<std::string, TextureData> textureDatas;
 
 	TextureManager() = default;
 	~TextureManager() = default;

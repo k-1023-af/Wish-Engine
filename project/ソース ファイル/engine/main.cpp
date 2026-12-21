@@ -581,7 +581,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	
 	SrvManager* srvManager = nullptr;
 	srvManager = new SrvManager();
-	srvManager->Initialize();
+	srvManager->Initialize(dxCommon);
+
+	TextureManager::GetInstance()->Initialize(dxCommon, srvManager);
 
 #pragma endregion
 

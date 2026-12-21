@@ -34,13 +34,16 @@ void TextureManager::Finalize()
 
 void TextureManager::LoadTexture(const std::string& filePath)
 {
-	auto it = std::find_if(
-		textureDatas.begin(),
-		textureDatas.end(),
-		[&](TextureData& textureData) { return textureData.filePath == filePath; }
-	);
+	//auto it = std::find_if(
+	//	textureDatas.begin(),
+	//	textureDatas.end(),
+	//	[&](TextureData& textureData) { return textureData.filePath == filePath; }
+	//);
+	//if (it != textureDatas.end()) { return; }
 
-	if (it != textureDatas.end()) { return; }
+	if (textureDatas.contains(filePath)) {
+		assert(srvManager->(availabilityCheck()));
+	}
 
 	assert(dxCommon_ && "TextureManager::Initialize must be called first");
 
@@ -57,7 +60,7 @@ void TextureManager::LoadTexture(const std::string& filePath)
 
 	//textureDatas.resize(textureDatas.size() + 1); // Increase the size of the vector to accommodate the new texture
 	//TextureData& textureData = textureDatas.back(); // Get a reference to the newly added TextureData
-	TextureData textureData{};
+	TextureData& textureData = textureDatas[filePath];
 	textureData.filePath = filePath;
 	textureData.metadata = metadata;
 	textureData.resource = dxCommon_->CreateTextureResource(textureData.metadata);
@@ -67,8 +70,11 @@ void TextureManager::LoadTexture(const std::string& filePath)
 	uint32_t srvIndex = static_cast<uint32_t>(textureDatas.size()) + kSRVIndexTop;
 	assert(textureDatas.size() + kSRVIndexTop < DirectXCommon::kMaxSRVCount);
 
-	textureData.srvHandleCPU = dxCommon_->GetSRVCPUDescriptorHandle(srvIndex);
-	textureData.srvHandleGPU = dxCommon_->GetSRVGPUDescriptorHandle(srvIndex);
+	textureData.srvIndex = srvManager->Allocate();
+	textureData.srvHandleCPU = srvManager->GetCPUDescriptorHandle(textureData.srvIndex);
+	textureData.srvHandleGPU = srvManager->GetGPUDescriptorHandle(textureData.srvIndex);
+	//textureData.srvHandleCPU = dxCommon_->GetSRVCPUDescriptorHandle(srvIndex);
+	//textureData.srvHandleGPU = dxCommon_->GetSRVGPUDescriptorHandle(srvIndex);
 
 
 	D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
@@ -106,6 +112,11 @@ uint32_t TextureManager::GetTextureIndexByFilePath(const std::string& filePath)
 	assert(0);
 	return 0;
 
+}
+
+uint32_t TextureManager::GetSrvIndex(const std::string& filePath)
+{
+	return 0;
 }
 
 D3D12_GPU_DESCRIPTOR_HANDLE TextureManager::GetSrvHandleGPU(uint32_t textureIndex)
