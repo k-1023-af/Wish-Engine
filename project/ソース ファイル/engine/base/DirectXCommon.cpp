@@ -436,15 +436,32 @@ void DirectXCommon::ImGuiInitialize() {
 	ImGui::StyleColorsDark();
 
 	ImGui_ImplWin32_Init(winApp->GetHwnd());
-	ImGui_ImplDX12_Init(
-		device.Get(),
-		swapChainDesc.BufferCount,
-		rtvDesc.Format,
-		srvDescriptorHeap.Get(),
-		srvDescriptorHeap->GetCPUDescriptorHandleForHeapStart(),
-		srvDescriptorHeap->GetGPUDescriptorHandleForHeapStart());
-	//ImGuiIO& io = ImGui::GetIO();
-	//io.Fonts->Build();
+	ImGui_ImplDX12_InitInfo initInfo{};
+	initInfo.Device = device.Get();
+	initInfo.CommandQueue = commandQueue.Get();
+	initInfo.NumFramesInFlight = swapChainDesc.BufferCount;
+	initInfo.RTVFormat = rtvDesc.Format;
+	initInfo.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
+	initInfo.SrvDescriptorHeap = srvDescriptorHeap.Get();
+
+	// Required callbacks – allocate one descriptor for the font atlas
+	// (ImGui currently only needs one; later versions may need more)
+	static bool used = false;
+	initInfo.SrvDescriptorAllocFn = [](ImGui_ImplDX12_InitInfo* info, D3D12_CPU_DESCRIPTOR_HANDLE* out_cpu, D3D12_GPU_DESCRIPTOR_HANDLE* out_gpu)
+		{
+			assert(!used && "Only one SRV supported in this simple allocator");
+			*out_cpu = info->SrvDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
+			*out_gpu = info->SrvDescriptorHeap->GetGPUDescriptorHandleForHeapStart();
+			used = true;
+		};
+	initInfo.SrvDescriptorFreeFn = [](ImGui_ImplDX12_InitInfo*, D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE)
+		{
+			used = false;
+		};
+
+	ImGui_ImplDX12_Init(&initInfo);
+	ImGuiIO& io = ImGui::GetIO();
+	io.Fonts->Build();
 #endif
 }
 
