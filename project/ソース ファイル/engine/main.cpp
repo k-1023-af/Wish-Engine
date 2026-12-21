@@ -47,6 +47,7 @@
 #include "externals/imgui/imgui_impl_win32.h"
 //extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 #endif
+#include <ヘッダー ファイル/engine/base/SrvManager.h>
 
 
 #pragma comment(lib, "xaudio2.lib")
@@ -578,6 +579,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		objects[i]->SetModel(modelFiles[selectModel[i]]);
 	}
 	
+	SrvManager* srvManager = nullptr;
+	srvManager = new SrvManager();
+	srvManager->Initialize();
+
 #pragma endregion
 
 	///-----SOUND DATA---------
@@ -1457,297 +1462,297 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		//	(*particleIterator).velocity += accelerationField.acceleration * kDeltaTime;
 		//}
 
-#ifdef USE_IMGUI
-			ImGui_ImplDX12_NewFrame();
-			ImGui_ImplWin32_NewFrame();
-			ImGui::NewFrame();
-
-			//ImGui::ShowDemoWindow();
-
-			ImGui::Begin("UV Editor (SHARED to Model and Sprite)");
-			// UV Transform
-			ImGui::DragFloat2("UVScale", &uvTransformSprite.scale.x, 0.01f, -10.0f, 10.0f);
-			ImGui::SliderAngle("UVRotate", &uvTransformSprite.rotate.z);
-			ImGui::DragFloat2("UVTranslate", &uvTransformSprite.translate.x, 0.01f, -10.0f, 10.0f);
-			if (ImGui::Button("Reset UV Transform")) {
-				uvTransformSprite.scale = { 1.0f, 1.0f, 1.0f };
-				uvTransformSprite.rotate = { 0.0f, 0.0f, 0.0f };
-				uvTransformSprite.translate = { 0.0f, 0.0f, 0.0f };
-			}
-			ImGui::End();
-
-			ImGui::Begin("Sprite and Model Editor");
-			ImGui::Checkbox("Enable Sprite", &showSprite);
-			// --------- Sprite (visible when enabled) -------
-			if (showSprite && !sprites.empty()) {
-
-				ImGui::Text("2D Sprite (applies to all)");
-				Vector4 color = sprites[0]->GetColor();
-				Vector2 size = sprites[0]->GetSize();
-				float rotation = sprites[0]->GetRotation();
-				Vector2 position = sprites[0]->GetPosition();
-				Vector2 anchor = sprites[0]->GetAnchorPoint();
-				Vector2 textureLeftTop = sprites[0]->GetTextureLeftTop();
-				Vector2 textureSize = sprites[0]->GetTextureSize();
-				bool isFlipX = sprites[0]->GetFlipX();
-				bool isFlipY = sprites[0]->GetFlipY();
-
-				ImGui::ColorEdit4("Color", &color.x);
-				ImGui::DragFloat2("Size", &size.x, 1.0f, 1.0f, 1280.0f);
-				ImGui::SliderAngle("Rotation (Z)", &rotation);
-				ImGui::DragFloat2("Position", &position.x, 1.0f, -1000.0f, 2000.0f);
-				ImGui::DragFloat2("AnchorPoint", &anchor.x, 0.1f, -2.0f, 2.0f);
-				ImGui::DragFloat2("Texture Left Top", &textureLeftTop.x, 1.0f, -1000.0f, 1000.0f);
-				ImGui::DragFloat2("Texture Size", &textureSize.x, 1.0f, 0.0f, 1000.0f);
-				ImGui::Checkbox("Flip X", &isFlipX);
-				ImGui::Checkbox("Flip Y", &isFlipY);
-				
-				if (ImGui::Button("Reset Transform")) {
-					size = { 640.0f, 360.0f };
-					rotation = 0.0f;
-					position = { 0.0f, 0.0f };
-					color = { 1.0f, 1.0f, 1.0f, 1.0f };
-					anchor = { 0.0f, 0.0f };
-					textureLeftTop = { 0.0f, 0.0f };
-					textureSize = { 512.0f, 512.0f };
-					isFlipX = false;
-					isFlipY = false;
-				}
-
-				for (uint32_t i = 0; i < sprites.size(); ++i) {
-					sprites[i]->SetSize(size);
-					sprites[i]->SetRotation(rotation);
-					sprites[i]->SetPosition(position);
-					sprites[i]->SetColor(color);
-					sprites[i]->SetAnchorPoint(anchor);
-					sprites[i]->SetTextureLeftTop(textureLeftTop);
-					sprites[i]->SetTextureSize(textureSize);
-					sprites[i]->SetFlipX(isFlipX);
-					sprites[i]->SetFlipY(isFlipY);
-				}
-			}
-			ImGui::Separator();
-			// ----- Model 1 (always visible) -----
-			ImGui::Checkbox("Enable Model 1 (Lighting)", &showModel1);
-			
-			if (showModel1) {
-				ImGui::PushID(0);
-				ImGui::Text("Model 1");
-				ImGui::Combo("Select Model", &selectModel[0], modelNames, IM_ARRAYSIZE(modelNames));
-				ImGui::Combo("Texture", &modelTexture[0][selectModel[0]], textureNames, IM_ARRAYSIZE(textureNames));
-				ImGui::DragFloat3("Scale", &transformModel[0].scale.x, 0.01f, 0.1f, 10.0f);
-				ImGui::DragFloat3("Rotation", &transformModel[0].rotate.x, 0.03f, -10.0f, 10.0f);
-				ImGui::DragFloat3("Position", &transformModel[0].translate.x, 0.01f, -10.0f, 10.0f);
-				if (ImGui::Button("Reset Transform")) {
-					transformModel[0] = { {1,1,1}, {0,0,0}, {2,0,5} };
-				}
-				ImGui::Checkbox("enableLighting", &isLight);
-				if (isLight) {
-					materialSpriteData->enableLighting = 1;
-
-					const char* lightingModes[] = { "Lambert", "Half-Lambert" };
-					ImGui::Combo("Lighting Mode", &materialSpriteData->lightingMode, lightingModes, IM_ARRAYSIZE(lightingModes));
-
-					//if (materialSpriteData->lightingMode == 1) {
-					//	ImGui::DragFloat("HalfLambert Power", &materialSpriteData->halfLambertPower, 0.05f, 0.5f, 8.0f);
-					//}
-					ImGui::ColorEdit4("Material Color", &materialSpriteData->color.x);
-
-					ImGui::ColorEdit4("LightColor", &directionalLightData->color.x);
-					ImGui::DragFloat3("LightDirection", &directionalLightData->direction.x, 0.01f, -10.0f, 10.0f);
-					ImGui::DragFloat("Intensity", &directionalLightData->intensity, 0.01f, 0.0f, 3.0f);
-					if (ImGui::Button("Reset Lighting")) {
-						materialSpriteData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
-						directionalLightData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
-						directionalLightData->direction = { 0.0f, -1.0f, 2.0f };
-						directionalLightData->intensity = 1.0f;
-						materialSpriteData->lightingMode = 1;
-						materialSpriteData->halfLambertPower = 2.0f;
-					}
-				}
-				else {
-					materialSpriteData->enableLighting = 0;
-				}
-				ImGui::PopID();
-			}
-			ImGui::Separator();
-			/////// ----- Model 2 (only when active) -----
-			ImGui::Checkbox("Enable Model 2 (Particle/Instancing)", &showModel2);
-			
-			if (showModel2) {
-				ImGui::PushID(1);
-				ImGui::Text("Model 2");
-				ImGui::Combo("Select Model", &selectModel[1], modelNames, IM_ARRAYSIZE(modelNames));
-				ImGui::Combo("Texture", &modelTexture[1][selectModel[1]], textureNames, IM_ARRAYSIZE(textureNames));
-				ImGui::ColorEdit4("Material Color", &materialSpriteData->color.x);
-				
-				ImGui::Text("Model 2 Transform");
-				ImGui::DragFloat3("Scale", &transformModel[1].scale.x, 0.01f, 0.1f, 10.0f);
-				ImGui::DragFloat3("Rotation", &transformModel[1].rotate.x, 0.03f, -10.0f, 10.0f);
-				ImGui::DragFloat3("Position", &transformModel[1].translate.x, 0.01f, -10.0f, 10.0f);
-				if (ImGui::Button("Reset Transform and Color")) {
-					for (uint32_t index = 0; index < kNumInstanceMax; ++index) {
-						transformModel[1] = {
-							{1.0f, 1.0f, 1.0f},
-							{0.0f, 0.0f, 0.0f},
-							{-2.0f, 0.0f, 5.0f}
-						};
-
-						emitter.frequencyTime = 0.0f;
-						particles.splice(particles.end(), Emit(emitter, randomEngine, materialSpriteData->color));
-						materialSpriteData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
-
-						numInstance = 1;
-					}
-				}
-				
-				if (useEmitter) {
-					ImGui::Text("Particle Creation Mode : Emitter");
-					if (ImGui::Checkbox("Use Instancing", &useInstancing)) {
-						useEmitter = false;
-					}
-					ImGui::Checkbox("Update", &isUpdate);
-					ImGui::Checkbox("Fade Out", &fadeOut);
-				}
-				if (useInstancing) {
-					ImGui::Text("Particle Creation Mode : Instancing");
-					if (ImGui::Checkbox("Use Emitter", &useEmitter)) {
-						useInstancing = false;
-					}
-				}
-				ImGui::Checkbox("Use Billboard", &useBillboard);
-				ImGui::Checkbox("Random Color", &randomColor);
-				
-				if (useInstancing && !useEmitter)
-				{
-					ImGui::InputInt("Instance Count", (int*)&numInstance, 1, 10);
-					if (numInstance < 0) numInstance = 0;
-					if (numInstance > (int)kNumInstanceMax) numInstance = kNumInstanceMax;
-					if (ImGui::Button("Reset Instancing")) {
-						numInstance = 10;
-						offset = { 0.2f, 0.3f, 0.0f };
-						
-						if (randomColor) {
-							std::uniform_real_distribution<float> colorDist(0.0f, 1.0f);
-							materialSpriteData->color = {
-								colorDist(randomEngine),
-								colorDist(randomEngine),
-								colorDist(randomEngine),
-								1.0f
-							};
-						}
-						else {
-							instancingData[numInstance].color = materialSpriteData->color;
-						}
-					}
-					ImGui::DragFloat3("Instance offset", &offset.x, 0.01f, -5.0f, 5.0f);
-				}
-				
-				if (useEmitter)
-				{
-					static int desiredCount = 10;
-					ImGui::InputInt("Particle Count", &desiredCount, 1, 10);
-					if (desiredCount < 0) desiredCount = 0;
-					if (desiredCount > (int)kNumInstanceMax) desiredCount = (int)kNumInstanceMax;
-
-					int current = (int)particles.size();
-
-					if (current < desiredCount) {
-						Emitter temp = emitter;
-						temp.count = desiredCount - current;
-						particles.splice(particles.end(), Emit(temp, randomEngine, materialSpriteData->color));
-					}
-					else if (current > desiredCount) {
-						int toRemove = current - desiredCount;
-						for (int i = 0; i < toRemove; ++i) {
-							if (!particles.empty()) {
-								particles.pop_front(); // or pop_back
-							}
-						}
-					}
-					ImGui::DragFloat("Particle LifeTIme", &particleLifeTime, 0.01f, 0.05f, 20.0f);
-
-					if (ImGui::Button("Reset Particles")) {	///add particles and erase particles that have exceeded their lifespan
-						desiredCount = 10;
-						drawCount = 0;
-						particles.clear();
-						particleLifeTime = 2.0f;
-						particles.splice(particles.end(), Emit(emitter, randomEngine, materialSpriteData->color));
-					}
-					if (ImGui::Button("Clear Particles")) {
-						particles.clear();
-						desiredCount = 0;
-					}
-					
-					ImGui::InputInt("Emit Count", (int*)&emitter.count);
-					if (emitter.count < 0) emitter.count = 0;
-					if (emitter.count > (int)kNumInstanceMax) emitter.count = kNumInstanceMax;
-					if (ImGui::Button("Emit Once (Current Emit Count)")) {
-						particles.splice(particles.end(), Emit(emitter, randomEngine, materialSpriteData->color));
-					}
-					if (ImGui::Button("Reset Emit Count")) {
-						emitter.count = 3;
-					}
-					if (ImGui::Button("Clear Emit")) {
-						emitter.count = 0;
-					}
-					ImGui::DragFloat("Frequency", &emitter.frequency, 0.01f, 0.05f, 5.0f);
-					ImGui::DragFloat3("Emitter Position", &emitter.transform.translate.x, 0.01f);
-					
-				}
-				
-				ImGui::PopID();
-			}
-			
-			ImGui::Separator();
-			
-			
-			//ImGui::Separator();
-			//ImGui::Text("Debug Camera");
-			//ImGui::Checkbox("useDebugCamera", &useDebugCamera);
-			//ImGui::Separator();
-			//ImGui::Text("Camera Mode: %s", useDebugCamera ? "DEBUG CAMERA" : "Regular Camera");
-			//if (ImGui::Button("Reset Debug Camera")) {
-			//	debugCamera.Initialize();
-			//}
-			//ImGui::Separator();
-			//ImGui::Text("DEBUG CAMERA CONTROLS (MOUSE/KEYBOARD)");
-			//ImGui::Text("SPACE = Toggle Sound\nW = forward\nS = backward\nA = left\nD = right\nQ = down\nE = up\nMouse Scroll = forward/backward\nLeft Click = drag camera\nRight Click = rotate (Z-axis)");
-
-			ImGui::End();
-
-			ImGui::Begin("Camera Settings");
-			ImGui::DragFloat3("Camera Rotate", &cameraTransform.rotate.x, 0.03f, -10.0f, 10.0f);
-			ImGui::DragFloat3("Camera Position", &cameraTransform.translate.x, 0.01f, -20.0f, 20.0f);
-			if (ImGui::Button("Reset Camera")) {
-				cameraTransform.rotate = {1.047f, 3.142f, 0.0f};
-				cameraTransform.translate = { 0.0f, 10.0f, 10.0f };
-			}
-
-
-			ImGui::End();
-
-			
-			ImGui::Begin("Blend Settings");
-			ImGui::ColorEdit4("Background Color", dxCommon->clearColor);
-			const char* blendModeNames[] = { "None", "Normal", "Add", "Subtract", "Multiply", "Screen"};
-			ImGui::Combo("Blend Mode", &currentBlendMode , blendModeNames, IM_ARRAYSIZE(blendModeNames));
-			if (ImGui::Button("Reset Blend Mode")) {
-				currentBlendMode = kBlendModeNormal;
-				dxCommon->clearColor[0] = 0.1f;
-				dxCommon->clearColor[1] = 0.25f;
-				dxCommon->clearColor[2] = 0.5f;
-				dxCommon->clearColor[3] = 1.0f;
-			}
-
-			//satety clamp
-			if (currentBlendMode < 0) currentBlendMode = 0;
-			if (currentBlendMode >= kCountOfBlendMode) currentBlendMode = kCountOfBlendMode - 1;
-			
-			ImGui::End();
-
-			ImGui::Render();
-#endif
+//#ifdef USE_IMGUI
+//			ImGui_ImplDX12_NewFrame();
+//			ImGui_ImplWin32_NewFrame();
+//			ImGui::NewFrame();
+//
+//			//ImGui::ShowDemoWindow();
+//
+//			ImGui::Begin("UV Editor (SHARED to Model and Sprite)");
+//			// UV Transform
+//			ImGui::DragFloat2("UVScale", &uvTransformSprite.scale.x, 0.01f, -10.0f, 10.0f);
+//			ImGui::SliderAngle("UVRotate", &uvTransformSprite.rotate.z);
+//			ImGui::DragFloat2("UVTranslate", &uvTransformSprite.translate.x, 0.01f, -10.0f, 10.0f);
+//			if (ImGui::Button("Reset UV Transform")) {
+//				uvTransformSprite.scale = { 1.0f, 1.0f, 1.0f };
+//				uvTransformSprite.rotate = { 0.0f, 0.0f, 0.0f };
+//				uvTransformSprite.translate = { 0.0f, 0.0f, 0.0f };
+//			}
+//			ImGui::End();
+//
+//			ImGui::Begin("Sprite and Model Editor");
+//			ImGui::Checkbox("Enable Sprite", &showSprite);
+//			// --------- Sprite (visible when enabled) -------
+//			if (showSprite && !sprites.empty()) {
+//
+//				ImGui::Text("2D Sprite (applies to all)");
+//				Vector4 color = sprites[0]->GetColor();
+//				Vector2 size = sprites[0]->GetSize();
+//				float rotation = sprites[0]->GetRotation();
+//				Vector2 position = sprites[0]->GetPosition();
+//				Vector2 anchor = sprites[0]->GetAnchorPoint();
+//				Vector2 textureLeftTop = sprites[0]->GetTextureLeftTop();
+//				Vector2 textureSize = sprites[0]->GetTextureSize();
+//				bool isFlipX = sprites[0]->GetFlipX();
+//				bool isFlipY = sprites[0]->GetFlipY();
+//
+//				ImGui::ColorEdit4("Color", &color.x);
+//				ImGui::DragFloat2("Size", &size.x, 1.0f, 1.0f, 1280.0f);
+//				ImGui::SliderAngle("Rotation (Z)", &rotation);
+//				ImGui::DragFloat2("Position", &position.x, 1.0f, -1000.0f, 2000.0f);
+//				ImGui::DragFloat2("AnchorPoint", &anchor.x, 0.1f, -2.0f, 2.0f);
+//				ImGui::DragFloat2("Texture Left Top", &textureLeftTop.x, 1.0f, -1000.0f, 1000.0f);
+//				ImGui::DragFloat2("Texture Size", &textureSize.x, 1.0f, 0.0f, 1000.0f);
+//				ImGui::Checkbox("Flip X", &isFlipX);
+//				ImGui::Checkbox("Flip Y", &isFlipY);
+//				
+//				if (ImGui::Button("Reset Transform")) {
+//					size = { 640.0f, 360.0f };
+//					rotation = 0.0f;
+//					position = { 0.0f, 0.0f };
+//					color = { 1.0f, 1.0f, 1.0f, 1.0f };
+//					anchor = { 0.0f, 0.0f };
+//					textureLeftTop = { 0.0f, 0.0f };
+//					textureSize = { 512.0f, 512.0f };
+//					isFlipX = false;
+//					isFlipY = false;
+//				}
+//
+//				for (uint32_t i = 0; i < sprites.size(); ++i) {
+//					sprites[i]->SetSize(size);
+//					sprites[i]->SetRotation(rotation);
+//					sprites[i]->SetPosition(position);
+//					sprites[i]->SetColor(color);
+//					sprites[i]->SetAnchorPoint(anchor);
+//					sprites[i]->SetTextureLeftTop(textureLeftTop);
+//					sprites[i]->SetTextureSize(textureSize);
+//					sprites[i]->SetFlipX(isFlipX);
+//					sprites[i]->SetFlipY(isFlipY);
+//				}
+//			}
+//			ImGui::Separator();
+//			// ----- Model 1 (always visible) -----
+//			ImGui::Checkbox("Enable Model 1 (Lighting)", &showModel1);
+//			
+//			if (showModel1) {
+//				ImGui::PushID(0);
+//				ImGui::Text("Model 1");
+//				ImGui::Combo("Select Model", &selectModel[0], modelNames, IM_ARRAYSIZE(modelNames));
+//				ImGui::Combo("Texture", &modelTexture[0][selectModel[0]], textureNames, IM_ARRAYSIZE(textureNames));
+//				ImGui::DragFloat3("Scale", &transformModel[0].scale.x, 0.01f, 0.1f, 10.0f);
+//				ImGui::DragFloat3("Rotation", &transformModel[0].rotate.x, 0.03f, -10.0f, 10.0f);
+//				ImGui::DragFloat3("Position", &transformModel[0].translate.x, 0.01f, -10.0f, 10.0f);
+//				if (ImGui::Button("Reset Transform")) {
+//					transformModel[0] = { {1,1,1}, {0,0,0}, {2,0,5} };
+//				}
+//				ImGui::Checkbox("enableLighting", &isLight);
+//				if (isLight) {
+//					materialSpriteData->enableLighting = 1;
+//
+//					const char* lightingModes[] = { "Lambert", "Half-Lambert" };
+//					ImGui::Combo("Lighting Mode", &materialSpriteData->lightingMode, lightingModes, IM_ARRAYSIZE(lightingModes));
+//
+//					//if (materialSpriteData->lightingMode == 1) {
+//					//	ImGui::DragFloat("HalfLambert Power", &materialSpriteData->halfLambertPower, 0.05f, 0.5f, 8.0f);
+//					//}
+//					ImGui::ColorEdit4("Material Color", &materialSpriteData->color.x);
+//
+//					ImGui::ColorEdit4("LightColor", &directionalLightData->color.x);
+//					ImGui::DragFloat3("LightDirection", &directionalLightData->direction.x, 0.01f, -10.0f, 10.0f);
+//					ImGui::DragFloat("Intensity", &directionalLightData->intensity, 0.01f, 0.0f, 3.0f);
+//					if (ImGui::Button("Reset Lighting")) {
+//						materialSpriteData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+//						directionalLightData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+//						directionalLightData->direction = { 0.0f, -1.0f, 2.0f };
+//						directionalLightData->intensity = 1.0f;
+//						materialSpriteData->lightingMode = 1;
+//						materialSpriteData->halfLambertPower = 2.0f;
+//					}
+//				}
+//				else {
+//					materialSpriteData->enableLighting = 0;
+//				}
+//				ImGui::PopID();
+//			}
+//			ImGui::Separator();
+//			/////// ----- Model 2 (only when active) -----
+//			ImGui::Checkbox("Enable Model 2 (Particle/Instancing)", &showModel2);
+//			
+//			if (showModel2) {
+//				ImGui::PushID(1);
+//				ImGui::Text("Model 2");
+//				ImGui::Combo("Select Model", &selectModel[1], modelNames, IM_ARRAYSIZE(modelNames));
+//				ImGui::Combo("Texture", &modelTexture[1][selectModel[1]], textureNames, IM_ARRAYSIZE(textureNames));
+//				ImGui::ColorEdit4("Material Color", &materialSpriteData->color.x);
+//				
+//				ImGui::Text("Model 2 Transform");
+//				ImGui::DragFloat3("Scale", &transformModel[1].scale.x, 0.01f, 0.1f, 10.0f);
+//				ImGui::DragFloat3("Rotation", &transformModel[1].rotate.x, 0.03f, -10.0f, 10.0f);
+//				ImGui::DragFloat3("Position", &transformModel[1].translate.x, 0.01f, -10.0f, 10.0f);
+//				if (ImGui::Button("Reset Transform and Color")) {
+//					for (uint32_t index = 0; index < kNumInstanceMax; ++index) {
+//						transformModel[1] = {
+//							{1.0f, 1.0f, 1.0f},
+//							{0.0f, 0.0f, 0.0f},
+//							{-2.0f, 0.0f, 5.0f}
+//						};
+//
+//						emitter.frequencyTime = 0.0f;
+//						particles.splice(particles.end(), Emit(emitter, randomEngine, materialSpriteData->color));
+//						materialSpriteData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+//
+//						numInstance = 1;
+//					}
+//				}
+//				
+//				if (useEmitter) {
+//					ImGui::Text("Particle Creation Mode : Emitter");
+//					if (ImGui::Checkbox("Use Instancing", &useInstancing)) {
+//						useEmitter = false;
+//					}
+//					ImGui::Checkbox("Update", &isUpdate);
+//					ImGui::Checkbox("Fade Out", &fadeOut);
+//				}
+//				if (useInstancing) {
+//					ImGui::Text("Particle Creation Mode : Instancing");
+//					if (ImGui::Checkbox("Use Emitter", &useEmitter)) {
+//						useInstancing = false;
+//					}
+//				}
+//				ImGui::Checkbox("Use Billboard", &useBillboard);
+//				ImGui::Checkbox("Random Color", &randomColor);
+//				
+//				if (useInstancing && !useEmitter)
+//				{
+//					ImGui::InputInt("Instance Count", (int*)&numInstance, 1, 10);
+//					if (numInstance < 0) numInstance = 0;
+//					if (numInstance > (int)kNumInstanceMax) numInstance = kNumInstanceMax;
+//					if (ImGui::Button("Reset Instancing")) {
+//						numInstance = 10;
+//						offset = { 0.2f, 0.3f, 0.0f };
+//						
+//						if (randomColor) {
+//							std::uniform_real_distribution<float> colorDist(0.0f, 1.0f);
+//							materialSpriteData->color = {
+//								colorDist(randomEngine),
+//								colorDist(randomEngine),
+//								colorDist(randomEngine),
+//								1.0f
+//							};
+//						}
+//						else {
+//							instancingData[numInstance].color = materialSpriteData->color;
+//						}
+//					}
+//					ImGui::DragFloat3("Instance offset", &offset.x, 0.01f, -5.0f, 5.0f);
+//				}
+//				
+//				if (useEmitter)
+//				{
+//					static int desiredCount = 10;
+//					ImGui::InputInt("Particle Count", &desiredCount, 1, 10);
+//					if (desiredCount < 0) desiredCount = 0;
+//					if (desiredCount > (int)kNumInstanceMax) desiredCount = (int)kNumInstanceMax;
+//
+//					int current = (int)particles.size();
+//
+//					if (current < desiredCount) {
+//						Emitter temp = emitter;
+//						temp.count = desiredCount - current;
+//						particles.splice(particles.end(), Emit(temp, randomEngine, materialSpriteData->color));
+//					}
+//					else if (current > desiredCount) {
+//						int toRemove = current - desiredCount;
+//						for (int i = 0; i < toRemove; ++i) {
+//							if (!particles.empty()) {
+//								particles.pop_front(); // or pop_back
+//							}
+//						}
+//					}
+//					ImGui::DragFloat("Particle LifeTIme", &particleLifeTime, 0.01f, 0.05f, 20.0f);
+//
+//					if (ImGui::Button("Reset Particles")) {	///add particles and erase particles that have exceeded their lifespan
+//						desiredCount = 10;
+//						drawCount = 0;
+//						particles.clear();
+//						particleLifeTime = 2.0f;
+//						particles.splice(particles.end(), Emit(emitter, randomEngine, materialSpriteData->color));
+//					}
+//					if (ImGui::Button("Clear Particles")) {
+//						particles.clear();
+//						desiredCount = 0;
+//					}
+//					
+//					ImGui::InputInt("Emit Count", (int*)&emitter.count);
+//					if (emitter.count < 0) emitter.count = 0;
+//					if (emitter.count > (int)kNumInstanceMax) emitter.count = kNumInstanceMax;
+//					if (ImGui::Button("Emit Once (Current Emit Count)")) {
+//						particles.splice(particles.end(), Emit(emitter, randomEngine, materialSpriteData->color));
+//					}
+//					if (ImGui::Button("Reset Emit Count")) {
+//						emitter.count = 3;
+//					}
+//					if (ImGui::Button("Clear Emit")) {
+//						emitter.count = 0;
+//					}
+//					ImGui::DragFloat("Frequency", &emitter.frequency, 0.01f, 0.05f, 5.0f);
+//					ImGui::DragFloat3("Emitter Position", &emitter.transform.translate.x, 0.01f);
+//					
+//				}
+//				
+//				ImGui::PopID();
+//			}
+//			
+//			ImGui::Separator();
+//			
+//			
+//			//ImGui::Separator();
+//			//ImGui::Text("Debug Camera");
+//			//ImGui::Checkbox("useDebugCamera", &useDebugCamera);
+//			//ImGui::Separator();
+//			//ImGui::Text("Camera Mode: %s", useDebugCamera ? "DEBUG CAMERA" : "Regular Camera");
+//			//if (ImGui::Button("Reset Debug Camera")) {
+//			//	debugCamera.Initialize();
+//			//}
+//			//ImGui::Separator();
+//			//ImGui::Text("DEBUG CAMERA CONTROLS (MOUSE/KEYBOARD)");
+//			//ImGui::Text("SPACE = Toggle Sound\nW = forward\nS = backward\nA = left\nD = right\nQ = down\nE = up\nMouse Scroll = forward/backward\nLeft Click = drag camera\nRight Click = rotate (Z-axis)");
+//
+//			ImGui::End();
+//
+//			ImGui::Begin("Camera Settings");
+//			ImGui::DragFloat3("Camera Rotate", &cameraTransform.rotate.x, 0.03f, -10.0f, 10.0f);
+//			ImGui::DragFloat3("Camera Position", &cameraTransform.translate.x, 0.01f, -20.0f, 20.0f);
+//			if (ImGui::Button("Reset Camera")) {
+//				cameraTransform.rotate = {1.047f, 3.142f, 0.0f};
+//				cameraTransform.translate = { 0.0f, 10.0f, 10.0f };
+//			}
+//
+//
+//			ImGui::End();
+//
+//			
+//			ImGui::Begin("Blend Settings");
+//			ImGui::ColorEdit4("Background Color", dxCommon->clearColor);
+//			const char* blendModeNames[] = { "None", "Normal", "Add", "Subtract", "Multiply", "Screen"};
+//			ImGui::Combo("Blend Mode", &currentBlendMode , blendModeNames, IM_ARRAYSIZE(blendModeNames));
+//			if (ImGui::Button("Reset Blend Mode")) {
+//				currentBlendMode = kBlendModeNormal;
+//				dxCommon->clearColor[0] = 0.1f;
+//				dxCommon->clearColor[1] = 0.25f;
+//				dxCommon->clearColor[2] = 0.5f;
+//				dxCommon->clearColor[3] = 1.0f;
+//			}
+//
+//			//satety clamp
+//			if (currentBlendMode < 0) currentBlendMode = 0;
+//			if (currentBlendMode >= kCountOfBlendMode) currentBlendMode = kCountOfBlendMode - 1;
+//			
+//			ImGui::End();
+//
+//			ImGui::Render();
+//#endif
 		//================================================================================================================================================
 		// Draw Start
 		//================================================================================================================================================
@@ -1977,6 +1982,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	for (int i = 0; i < 2; ++i) {
 		delete objects[i];
 	}
+	delete srvManager;
 	delete object3dCommon;
 	delete sprite;
 	delete spriteCommon;
