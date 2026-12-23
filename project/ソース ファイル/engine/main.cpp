@@ -1202,43 +1202,43 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	instancingSrvDesc.Buffer.StructureByteStride = sizeof(ParticleForGPU);
 	
 
-	////Process screen Back Buffer to Front Buffer (Screen Swap)
-	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU0 = srvManager->GetCPUDescriptorHandle(1);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU0 = srvManager->GetGPUDescriptorHandle(1);
-	dxCommon->GetDevice()->CreateShaderResourceView(textureResource0.Get(), &srvDesc0, textureSrvHandleCPU0);
-	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU1 = srvManager->GetCPUDescriptorHandle(2);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU1 = srvManager->GetGPUDescriptorHandle(2);
-	dxCommon->GetDevice()->CreateShaderResourceView(textureResource1.Get(), &srvDesc1, textureSrvHandleCPU1);
-	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU2 = srvManager->GetCPUDescriptorHandle(3);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU2 = srvManager->GetGPUDescriptorHandle(3);
-	dxCommon->GetDevice()->CreateShaderResourceView(textureResource2.Get(), &srvDesc2, textureSrvHandleCPU2);
-	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU3 = srvManager->GetCPUDescriptorHandle(4);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU3 = srvManager->GetGPUDescriptorHandle(4);
-	dxCommon->GetDevice()->CreateShaderResourceView(textureResource3.Get(), &srvDesc3, textureSrvHandleCPU3);
-	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU4 = srvManager->GetCPUDescriptorHandle(5);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU4 = srvManager->GetGPUDescriptorHandle(5);
-	dxCommon->GetDevice()->CreateShaderResourceView(textureResource4.Get(), &srvDesc4, textureSrvHandleCPU4);
-	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU5 = srvManager->GetCPUDescriptorHandle(6);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU5 = srvManager->GetGPUDescriptorHandle(6);
-	dxCommon->GetDevice()->CreateShaderResourceView(textureResource5.Get(), &srvDesc5, textureSrvHandleCPU5);
-	
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU6 = srvManager->GetCPUDescriptorHandle(7);
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU6 = srvManager->GetGPUDescriptorHandle(7);
-	dxCommon->GetDevice()->CreateShaderResourceView(textureResource6.Get(), &srvDesc6, textureSrvHandleCPU6);
-	
-	// Instance structured buffer SRV for Particle VS (use free descriptor index 7; avoid texture slots)
-	D3D12_CPU_DESCRIPTOR_HANDLE instancingSrvHandleCPU = srvManager->GetCPUDescriptorHandle(8);
-	D3D12_GPU_DESCRIPTOR_HANDLE instancingSrvHandleGPU = srvManager->GetGPUDescriptorHandle(8);
-	dxCommon->GetDevice()->CreateShaderResourceView(instanceWVPResource.Get(), &instancingSrvDesc, instancingSrvHandleCPU);
+	//////Process screen Back Buffer to Front Buffer (Screen Swap)
 	//
+	//D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU0 = srvManager->GetCPUDescriptorHandle(1);
+	//D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU0 = srvManager->GetGPUDescriptorHandle(1);
+	//dxCommon->GetDevice()->CreateShaderResourceView(textureResource0.Get(), &srvDesc0, textureSrvHandleCPU0);
+	//
+	//D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU1 = srvManager->GetCPUDescriptorHandle(2);
+	//D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU1 = srvManager->GetGPUDescriptorHandle(2);
+	//dxCommon->GetDevice()->CreateShaderResourceView(textureResource1.Get(), &srvDesc1, textureSrvHandleCPU1);
+	//
+	//D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU2 = srvManager->GetCPUDescriptorHandle(3);
+	//D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU2 = srvManager->GetGPUDescriptorHandle(3);
+	//dxCommon->GetDevice()->CreateShaderResourceView(textureResource2.Get(), &srvDesc2, textureSrvHandleCPU2);
+	//
+	//D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU3 = srvManager->GetCPUDescriptorHandle(4);
+	//D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU3 = srvManager->GetGPUDescriptorHandle(4);
+	//dxCommon->GetDevice()->CreateShaderResourceView(textureResource3.Get(), &srvDesc3, textureSrvHandleCPU3);
+	//
+	//D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU4 = srvManager->GetCPUDescriptorHandle(5);
+	//D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU4 = srvManager->GetGPUDescriptorHandle(5);
+	//dxCommon->GetDevice()->CreateShaderResourceView(textureResource4.Get(), &srvDesc4, textureSrvHandleCPU4);
+	//
+	//D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU5 = srvManager->GetCPUDescriptorHandle(6);
+	//D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU5 = srvManager->GetGPUDescriptorHandle(6);
+	//dxCommon->GetDevice()->CreateShaderResourceView(textureResource5.Get(), &srvDesc5, textureSrvHandleCPU5);
+	//
+	//D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU6 = srvManager->GetCPUDescriptorHandle(7);
+	//D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU6 = srvManager->GetGPUDescriptorHandle(7);
+	//dxCommon->GetDevice()->CreateShaderResourceView(textureResource6.Get(), &srvDesc6, textureSrvHandleCPU6);
+	//
+	//// Instance structured buffer SRV for Particle VS (use free descriptor index 7; avoid texture slots)
+	//D3D12_CPU_DESCRIPTOR_HANDLE instancingSrvHandleCPU = srvManager->GetCPUDescriptorHandle(8);
+	//D3D12_GPU_DESCRIPTOR_HANDLE instancingSrvHandleGPU = srvManager->GetGPUDescriptorHandle(8);
+	//dxCommon->GetDevice()->CreateShaderResourceView(instanceWVPResource.Get(), &instancingSrvDesc, instancingSrvHandleCPU);
+	////
 
-	g_fallbackTexture = textureSrvHandleGPU0;
+	//g_fallbackTexture = textureSrvHandleGPU0;
 
 	int currentBlendMode = kBlendModeNormal;
 	//float clearColor[] = { 0.1f, 0.25f, 0.5f, 1.0f };
@@ -1253,15 +1253,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	//const char* modelNames[] = { "plane.obj", "multiMesh.obj", "axis.obj", "multiMaterial.obj" , "Sphere.obj", "utah_teapot.obj", "bunny.obj", "suzanne.obj", "fence.obj"};
 	//const char* textureNames[] = { "uvChecker", "monsterball", "sample", "checkerboard", "grid", "fence", "particle" };
 
-	D3D12_GPU_DESCRIPTOR_HANDLE textureHandles[7] = {
-		textureSrvHandleGPU0,
-		textureSrvHandleGPU1,
-		textureSrvHandleGPU2,
-		textureSrvHandleGPU3,
-		textureSrvHandleGPU4,
-		textureSrvHandleGPU5,
-		textureSrvHandleGPU6,
-	};
+	//D3D12_GPU_DESCRIPTOR_HANDLE textureHandles[7] = {
+	//	textureSrvHandleGPU0,
+	//	textureSrvHandleGPU1,
+	//	textureSrvHandleGPU2,
+	//	textureSrvHandleGPU3,
+	//	textureSrvHandleGPU4,
+	//	textureSrvHandleGPU5,
+	//	textureSrvHandleGPU6,
+	//};
 
 	const int kModelCount = 9;
 	
@@ -1771,8 +1771,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			
 			ImGui::End();
 
-			ImGui::Render();
-
 			imguiManager->End();
 
 #endif
@@ -1890,10 +1888,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				//cmd->IASetIndexBuffer(&indexBufferViewSprite);
 				//cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 				//cmd->DrawInstanced(6, 1, 0, 0);
-				spriteCommon->CommonDrawSettings();
+				
 				for (uint32_t i = 0; i < 5; ++i) {
 					sprites[i]->Update();
-					sprites[i]->SetTexture(textureHandles[0]);
+					//sprites[i]->SetTexture(textureHandles[0]);
+					spriteCommon->CommonDrawSettings();
 					sprites[i]->Draw();
 				}
 			}
@@ -2008,7 +2007,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	for (int i = 0; i < 2; ++i) {
 		delete objects[i];
 	}
+#ifdef USE_IMGUI
 	delete imguiManager;
+#endif
 	delete srvManager;
 	delete object3dCommon;
 	delete sprite;
