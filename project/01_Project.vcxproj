@@ -182,6 +182,7 @@
     <ClCompile Include="ソース ファイル\engine\base\StringUtility.cpp" />
     <ClCompile Include="ソース ファイル\engine\base\TextureManager.cpp" />
     <ClCompile Include="ソース ファイル\engine\base\WinApp.cpp" />
+    <ClCompile Include="ソース ファイル\engine\Camera.cpp" />
     <ClCompile Include="ソース ファイル\engine\DebugCamera.cpp" />
     <ClCompile Include="ソース ファイル\engine\ImguiManager.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -206,6 +207,7 @@
     <ClInclude Include="ヘッダー ファイル\engine\base\StringUtility.h" />
     <ClInclude Include="ヘッダー ファイル\engine\base\TextureManager.h" />
     <ClInclude Include="ヘッダー ファイル\engine\base\WinApp.h" />
+    <ClInclude Include="ヘッダー ファイル\engine\Camera.h" />
     <ClInclude Include="ヘッダー ファイル\engine\DebugCamera.h" />
     <ClInclude Include="ヘッダー ファイル\engine\ImguiManager.h" />
     <ClInclude Include="ヘッダー ファイル\engine\math\Function.h" />
