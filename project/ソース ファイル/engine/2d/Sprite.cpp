@@ -6,7 +6,6 @@ void Sprite::Initialize(SpriteCommon* spriteCommon, std::string textureFilePath,
 	this->spriteCommon = spriteCommon;
 	TextureManager::GetInstance()->LoadTexture(textureFilePath);
 	textureFilePath_ = textureFilePath;
-	TextureManager::GetInstance()->LoadTexture(textureFilePath);
 
 	if (textureIndex != UINT32_MAX) {
 		textureIndex_ = textureIndex;
