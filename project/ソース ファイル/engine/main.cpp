@@ -533,9 +533,13 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		textureManager->LoadTexture(path);
 	}
 
-
 	Object3dCommon* object3dCommon = new Object3dCommon();
 	object3dCommon->Initialize(dxCommon);
+
+	Camera* camera = new Camera();
+	camera->SetRotate({ 0.0f, 0.0f, 0.0f });
+	camera->SetTranslate({ 0.0f, 0.0f, 0.0f });
+	object3dCommon->SetDefaultCamera(camera);
 
 	ModelCommon* modelCommon = new ModelCommon();
 	modelCommon->Initialize(dxCommon);
@@ -553,6 +557,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		"multiMesh.obj",
 		"axis.obj",
 		"multiMaterial.obj",
+		
 		"utah_teapot.obj",
 		"bunny.obj",
 		"suzanne.obj",
@@ -564,6 +569,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		"multiMesh.obj",
 		"axis.obj",
 		"multiMaterial.obj",
+
 		"utah_teapot.obj",
 		"bunny.obj",
 		"suzanne.obj",
@@ -1126,7 +1132,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	vertexResourceDesc.SampleDesc.Count = 1;
 	vertexResourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
 
-	
 
 	std::vector<Sprite*> sprites;
 	for (uint32_t i = 0; i < 5; ++i) {
@@ -1295,39 +1300,41 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 		//============================================================
 		
+
+		camera->Update();
 		
-		//camera
-		Matrix4x4 viewMatrix;
-		Matrix4x4 cameraMatrix;
-
-		if (useDebugCamera) {
-			DebugCamera::Matrix4x4 debugView = debugCamera.GetViewMatrix();
-			for (int i = 0; i < 4; ++i)
-				for (int j = 0; j < 4; ++j)
-					viewMatrix.m[i][j] = debugView.m[i][j];
-		}
-		else {
-			cameraMatrix = MakeAffineMatrix(cameraTransform.scale, cameraTransform.rotate, cameraTransform.translate);
-			viewMatrix = Inverse(cameraMatrix);
-		}
-
-		Matrix4x4 projectionMatrix = MakePerspectiveFovMatrix(0.45f,
-			float(kClientWidth) / float(kClientHeight), 0.1f, 100.0f);
-
-
-		Matrix4x4 backToFrontMatrix = MakeIdentity4x4(backToFrontMatrix);
-
-		backToFrontMatrix.m[0][0] = viewMatrix.m[0][0];
-		backToFrontMatrix.m[0][1] = viewMatrix.m[1][0];
-		backToFrontMatrix.m[0][2] = viewMatrix.m[2][0];
-
-		backToFrontMatrix.m[1][0] = viewMatrix.m[0][1];
-		backToFrontMatrix.m[1][1] = viewMatrix.m[1][1];
-		backToFrontMatrix.m[1][2] = viewMatrix.m[2][1];
-
-		backToFrontMatrix.m[2][0] = viewMatrix.m[0][2];
-		backToFrontMatrix.m[2][1] = viewMatrix.m[1][2];
-		backToFrontMatrix.m[2][2] = viewMatrix.m[2][2];
+		////camera
+		//Matrix4x4 viewMatrix;
+		//Matrix4x4 cameraMatrix;
+		//
+		//if (useDebugCamera) {
+		//	DebugCamera::Matrix4x4 debugView = debugCamera.GetViewMatrix();
+		//	for (int i = 0; i < 4; ++i)
+		//		for (int j = 0; j < 4; ++j)
+		//			viewMatrix.m[i][j] = debugView.m[i][j];
+		//}
+		//else {
+		//	cameraMatrix = MakeAffineMatrix(cameraTransform.scale, cameraTransform.rotate, cameraTransform.translate);
+		//	viewMatrix = Inverse(cameraMatrix);
+		//}
+		//
+		//Matrix4x4 projectionMatrix = MakePerspectiveFovMatrix(0.45f,
+		//	float(kClientWidth) / float(kClientHeight), 0.1f, 100.0f);
+		//
+		//
+		//Matrix4x4 backToFrontMatrix = MakeIdentity4x4(backToFrontMatrix);
+		//
+		//backToFrontMatrix.m[0][0] = viewMatrix.m[0][0];
+		//backToFrontMatrix.m[0][1] = viewMatrix.m[1][0];
+		//backToFrontMatrix.m[0][2] = viewMatrix.m[2][0];
+		//
+		//backToFrontMatrix.m[1][0] = viewMatrix.m[0][1];
+		//backToFrontMatrix.m[1][1] = viewMatrix.m[1][1];
+		//backToFrontMatrix.m[1][2] = viewMatrix.m[2][1];
+		//
+		//backToFrontMatrix.m[2][0] = viewMatrix.m[0][2];
+		//backToFrontMatrix.m[2][1] = viewMatrix.m[1][2];
+		//backToFrontMatrix.m[2][2] = viewMatrix.m[2][2];
 
 		// === Update ===
 		//transform.rotate.y += 0.03f;  
@@ -1343,138 +1350,138 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 		
 
-		// ========== NEW: update both models ==========
-		for (int i = 0; i < 2; ++i) {
-			Matrix4x4 world = MakeAffineMatrix(
-				transformModel[i].scale,
-				transformModel[i].rotate,
-				transformModel[i].translate);
+		//// ========== NEW: update both models ==========
+		//for (int i = 0; i < 2; ++i) {
+		//	Matrix4x4 world = MakeAffineMatrix(
+		//		transformModel[i].scale,
+		//		transformModel[i].rotate,
+		//		transformModel[i].translate);
+		//
+		//	modelTransformData[i]->WVP = Multiply(world, Multiply(viewMatrix, projectionMatrix));
+		//	modelTransformData[i]->World = world;
+		//}
+		//
+		////UV Transform
+		//materialSpriteData->uvTransform = MakeUVTransformMatrix(uvTransformSprite);
 
-			modelTransformData[i]->WVP = Multiply(world, Multiply(viewMatrix, projectionMatrix));
-			modelTransformData[i]->World = world;
-		}
-		
-		//UV Transform
-		materialSpriteData->uvTransform = MakeUVTransformMatrix(uvTransformSprite);
 
 
-
-		//////////////////////////////////////////////////////////////////////////////
-		//  Safety Clamp (to avoid crash)
-		//////////////////////////////////////////////////////////////////////////////
-		emitter.count = (std::max)(0u, (std::min)(emitter.count, kNumInstanceMax));
-		numInstance = (std::max)(0u, (std::min)(numInstance, kNumInstanceMax));
-
-		if (isUpdate && useEmitter) {
-			//////////////////////////////////////////////////////////////////
-			// 1. Update Particles
-			/////////////////////////////////////////////////////////////////
-		
-			for (auto it = particles.begin(); it != particles.end();){
-				Particle& p = *it;
-
-				p.transform.translate.x += p.velocity.x * kDeltaTime;
-				p.transform.translate.y += p.velocity.y * kDeltaTime;
-				p.transform.translate.z += p.velocity.z * kDeltaTime;
-				p.currentTime += kDeltaTime;
-
-				if (p.currentTime >= p.lifeTime) {
-					it = particles.erase(it);
-				}
-				else {
-					++it;
-				}
-			}
-
-			/////////////////////////////////////////////////////////////////
-			//  2. Emit new particles
-			////////////////////////////////////////////////////////////////
-
-			emitter.frequencyTime += kDeltaTime;
-			if (emitter.frequency <= emitter.frequencyTime) {
-				particles.splice(particles.end(), Emit(emitter, randomEngine, materialSpriteData->color));
-				//emitter.frequencyTime -= emitter.frequency; /// either (interchangeable)
-				emitter.frequencyTime = 0.0f;				  /// or (interchangeable)
-			}
-			
-		}
+		////////////////////////////////////////////////////////////////////////////////
+		////  Safety Clamp (to avoid crash)
+		////////////////////////////////////////////////////////////////////////////////
+		//emitter.count = (std::max)(0u, (std::min)(emitter.count, kNumInstanceMax));
+		//numInstance = (std::max)(0u, (std::min)(numInstance, kNumInstanceMax));
+		//
+		//if (isUpdate && useEmitter) {
+		//	//////////////////////////////////////////////////////////////////
+		//	// 1. Update Particles
+		//	/////////////////////////////////////////////////////////////////
+		//
+		//	for (auto it = particles.begin(); it != particles.end();){
+		//		Particle& p = *it;
+		//
+		//		p.transform.translate.x += p.velocity.x * kDeltaTime;
+		//		p.transform.translate.y += p.velocity.y * kDeltaTime;
+		//		p.transform.translate.z += p.velocity.z * kDeltaTime;
+		//		p.currentTime += kDeltaTime;
+		//
+		//		if (p.currentTime >= p.lifeTime) {
+		//			it = particles.erase(it);
+		//		}
+		//		else {
+		//			++it;
+		//		}
+		//	}
+		//
+		//	/////////////////////////////////////////////////////////////////
+		//	//  2. Emit new particles
+		//	////////////////////////////////////////////////////////////////
+		//
+		//	emitter.frequencyTime += kDeltaTime;
+		//	if (emitter.frequency <= emitter.frequencyTime) {
+		//		particles.splice(particles.end(), Emit(emitter, randomEngine, materialSpriteData->color));
+		//		//emitter.frequencyTime -= emitter.frequency; /// either (interchangeable)
+		//		emitter.frequencyTime = 0.0f;				  /// or (interchangeable)
+		//	}
+		//	
+		//}
 		/////////////////////////////////////////////////////////////////
 		//  3. Existing particles into instance buffer
 		/////////////////////////////////////////////////////////////////
 
-		uint32_t drawCount = 0;
-		if (useEmitter){
-			for (const Particle& p : particles){
-
-				if (drawCount >= kNumInstanceMax) break;
-				//if (numInstance < kNumInstanceMax) {
-
-				float alpha = 1.0f;
-				if (fadeOut) {
-					alpha = 1.0f - p.currentTime / p.lifeTime;
-					if (alpha < 0.0f) alpha = 0.0f;
-				}
-				
-
-				Matrix4x4 local = MakeBillboardWorld(p.transform.scale, p.transform.rotate, p.transform.translate, backToFrontMatrix, useBillboard);
-
-				Matrix4x4 parent = MakeAffineMatrix(
-					transformModel[1].scale,
-					transformModel[1].rotate,
-					transformModel[1].translate);
-
-				Matrix4x4 world = Multiply(local, parent);
-
-				instancingData[drawCount].World = world;
-				instancingData[drawCount].WVP = Multiply(world, Multiply(viewMatrix, projectionMatrix));
-				if (randomColor) {
-					instancingData[drawCount].color = {
-						p.color.x,
-						p.color.y,
-						p.color.z,
-						alpha
-					};
-				}
-				else {
-					instancingData[drawCount].color = {
-						materialSpriteData->color.x,
-						materialSpriteData->color.y,
-						materialSpriteData->color.z,
-						alpha
-					};
-				}
-				
-				++drawCount;
-			}
-				
-		}
-		else if (useInstancing){
-			for (uint32_t i = 0; i < numInstance && i < kNumInstanceMax; ++i) {
-				WorldTransform wt = transformModel[1];
-				wt.translate.x += i * offset.x;
-				wt.translate.y += i * offset.y;
-				wt.translate.z += i * offset.z;
-
-				Matrix4x4 world = MakeBillboardWorld(wt.scale, wt.rotate, wt.translate, backToFrontMatrix, useBillboard);
-				
-				instancingData[i].World = world;
-				instancingData[i].WVP = Multiply(world, Multiply(viewMatrix, projectionMatrix));
-				
-				if (randomColor) {
-					//std::uniform_real_distribution<float> colorDist(0.0f, 1.0f);
-					instancingData[i].color = {
-						instancingData[i].color.x,
-						instancingData[i].color.y,
-						instancingData[i].color.z,
-						1.0f
-					};
-				}
-				else {
-					instancingData[i].color = materialSpriteData->color;
-				}
-				++drawCount;
-			}
-		}
+		//uint32_t drawCount = 0;
+		//if (useEmitter){
+		//	for (const Particle& p : particles){
+		//
+		//		if (drawCount >= kNumInstanceMax) break;
+		//		//if (numInstance < kNumInstanceMax) {
+		//
+		//		float alpha = 1.0f;
+		//		if (fadeOut) {
+		//			alpha = 1.0f - p.currentTime / p.lifeTime;
+		//			if (alpha < 0.0f) alpha = 0.0f;
+		//		}
+		//		
+		//
+		//		Matrix4x4 local = MakeBillboardWorld(p.transform.scale, p.transform.rotate, p.transform.translate, backToFrontMatrix, useBillboard);
+		//
+		//		Matrix4x4 parent = MakeAffineMatrix(
+		//			transformModel[1].scale,
+		//			transformModel[1].rotate,
+		//			transformModel[1].translate);
+		//
+		//		Matrix4x4 world = Multiply(local, parent);
+		//
+		//		instancingData[drawCount].World = world;
+		//		instancingData[drawCount].WVP = Multiply(world, Multiply(viewMatrix, projectionMatrix));
+		//		if (randomColor) {
+		//			instancingData[drawCount].color = {
+		//				p.color.x,
+		//				p.color.y,
+		//				p.color.z,
+		//				alpha
+		//			};
+		//		}
+		//		else {
+		//			instancingData[drawCount].color = {
+		//				materialSpriteData->color.x,
+		//				materialSpriteData->color.y,
+		//				materialSpriteData->color.z,
+		//				alpha
+		//			};
+		//		}
+		//		
+		//		++drawCount;
+		//	}
+		//		
+		//}
+		//else if (useInstancing){
+		//	for (uint32_t i = 0; i < numInstance && i < kNumInstanceMax; ++i) {
+		//		WorldTransform wt = transformModel[1];
+		//		wt.translate.x += i * offset.x;
+		//		wt.translate.y += i * offset.y;
+		//		wt.translate.z += i * offset.z;
+		//
+		//		Matrix4x4 world = MakeBillboardWorld(wt.scale, wt.rotate, wt.translate, backToFrontMatrix, useBillboard);
+		//		
+		//		instancingData[i].World = world;
+		//		instancingData[i].WVP = Multiply(world, Multiply(viewMatrix, projectionMatrix));
+		//		
+		//		if (randomColor) {
+		//			//std::uniform_real_distribution<float> colorDist(0.0f, 1.0f);
+		//			instancingData[i].color = {
+		//				instancingData[i].color.x,
+		//				instancingData[i].color.y,
+		//				instancingData[i].color.z,
+		//				1.0f
+		//			};
+		//		}
+		//		else {
+		//			instancingData[i].color = materialSpriteData->color;
+		//		}
+		//		++drawCount;
+		//	}
+		//}
 		
 		////////  
 
@@ -1694,7 +1701,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 					if (ImGui::Button("Reset Particles")) {	///add particles and erase particles that have exceeded their lifespan
 						desiredCount = 10;
-						drawCount = 0;
+						//drawCount = 0;
 						particles.clear();
 						particleLifeTime = 2.0f;
 						particles.splice(particles.end(), Emit(emitter, randomEngine, materialSpriteData->color));
@@ -1845,7 +1852,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			///	modelData[selectModel[1]].vertices.size(),
 			///	modelTexture[1][selectModel[1]]).c_str());
 			///
-			if (showModel2 && drawCount > 0) {
+			if (showModel2 /*&& drawCount > 0*/) {
 				//Particle root : [0] = VS structured buffer, [1] = PS material, [2] = PS texture
 				//cmd->SetGraphicsRootSignature(dxCommon->particleRootSignature.Get());
 				//cmd->SetPipelineState(dxCommon->particlePipelineStates[currentBlendMode].Get());
@@ -2011,6 +2018,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	delete imguiManager;
 #endif
 	delete srvManager;
+	delete camera;
 	delete object3dCommon;
 	delete sprite;
 	delete spriteCommon;

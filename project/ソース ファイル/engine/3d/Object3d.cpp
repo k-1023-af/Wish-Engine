@@ -5,6 +5,7 @@ void Object3d::Initialize(Object3dCommon* object3dCommon, const std::string& dir
 {
 	assert(object3dCommon);
 	this->object3dCommon = object3dCommon;
+	this->camera = object3dCommon->GetDefaultCamera();
 
 	TransformationMatrixResource();
 	DirectionalLightResource();
@@ -28,6 +29,15 @@ void Object3d::Update()
 	Matrix4x4 cameraMatrix = MakeAffineMatrix(cameraTransform.scale, cameraTransform.rotate, cameraTransform.translate);
 	Matrix4x4 viewMatrix = Inverse(cameraMatrix);
 	Matrix4x4 projectionMatrix = MakePerspectiveFovMatrix(0.45f, float(kClientWidth) / float(kClientHeight), 0.1f, 100.0f);
+
+	Matrix4x4 worldViewProjectionMatrix;
+	if (camera) {
+		const Matrix4x4& viewProjectionMatrix = camera->GetViewProjectionMatrix();
+		worldViewProjectionMatrix = Multiply(worldMatrix, viewProjectionMatrix);
+	}
+	else {
+		worldViewProjectionMatrix = worldMatrix;
+	}
 
 	transformationMatrixData->WVP = Multiply(worldMatrix, Multiply(viewMatrix, projectionMatrix));
 	transformationMatrixData->World = worldMatrix;

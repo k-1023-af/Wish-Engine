@@ -5,6 +5,7 @@
 #include "ヘッダー ファイル/engine/math/Function.h"
 #include "ヘッダー ファイル/engine/base/TextureManager.h"
 #include "ヘッダー ファイル/engine/base/WinApp.h"
+#include "ヘッダー ファイル/engine/Camera.h"
 #include "ヘッダー ファイル/engine/3d/Model.h"
 #include <ヘッダー ファイル/engine/3d/ModelManager.h>
 
@@ -38,6 +39,7 @@ public:
 	void SetScale(const Vector3& scale) { this->transform.scale = scale; }
 	void SetRotate(const Vector3& rotate) { this->transform.rotate = rotate; }
 	void SetTranslate(const Vector3& translate) { this->transform.translate = translate; }
+	void SetCamera(Camera* camera) { this->camera = camera; }
 	void SetCameraTransform(const WorldTransform& camera) { this->cameraTransform = camera; }
 
 	//===============================================================================
@@ -50,6 +52,7 @@ public:
 private:
 	Object3dCommon* object3dCommon = nullptr;
 	Model* model = nullptr;
+	Camera* camera = nullptr;
 	WorldTransform transform;
 	WorldTransform cameraTransform;
 
