@@ -167,6 +167,7 @@
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="ソース ファイル\engine\2d\ParticleManager.cpp" />
     <ClCompile Include="ソース ファイル\engine\2d\Sprite.cpp" />
     <ClCompile Include="ソース ファイル\engine\2d\SpriteCommon.cpp" />
     <ClCompile Include="ソース ファイル\engine\3d\Model.cpp" />
@@ -192,6 +193,7 @@
     <ClCompile Include="ソース ファイル\engine\math\Function.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="ヘッダー ファイル\engine\2d\ParticleManager.h" />
     <ClInclude Include="ヘッダー ファイル\engine\2d\Sprite.h" />
     <ClInclude Include="ヘッダー ファイル\engine\2d\SpriteCommon.h" />
     <ClInclude Include="ヘッダー ファイル\engine\3d\Model.h" />
