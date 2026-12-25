@@ -120,6 +120,57 @@ void DirectXCommon::Finalize()
 	}
 }
 
+D3D12_BLEND_DESC DirectXCommon::CreateBlendDesc(int mode)
+{
+	D3D12_BLEND_DESC desc{};
+	desc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+	desc.RenderTarget[0].BlendEnable = TRUE;
+
+	// Default alpha channel
+	desc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
+	desc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
+	desc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
+
+	switch (mode)
+	{
+	case kBlendModeNone:
+		desc.RenderTarget[0].BlendEnable = FALSE;
+		break;
+
+	case kBlendModeNormal:          // normal alpha blending
+		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
+		desc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+		desc.RenderTarget[0].DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
+		break;
+
+	case kBlendModeAdd:             // additive
+		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
+		desc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+		desc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
+		break;
+
+	case kBlendModeSubtract:        // subtractive
+		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
+		desc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_REV_SUBTRACT;
+		desc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
+		break;
+
+	case kBlendModeMultiply:        // multiply
+		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_DEST_COLOR;
+		desc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+		desc.RenderTarget[0].DestBlend = D3D12_BLEND_ZERO;
+		break;
+
+	case kBlendModeScreen:          // screen
+		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_INV_DEST_COLOR;
+		desc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+		desc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
+		break;
+	}
+
+	return desc;
+}
+
 void DirectXCommon::Device() {
 	///device initialization
 

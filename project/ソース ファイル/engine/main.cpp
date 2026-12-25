@@ -557,7 +557,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		"multiMesh.obj",
 		"axis.obj",
 		"multiMaterial.obj",
-		
+		"sphere.obj",
 		"utah_teapot.obj",
 		"bunny.obj",
 		"suzanne.obj",
@@ -569,7 +569,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		"multiMesh.obj",
 		"axis.obj",
 		"multiMaterial.obj",
-
+		"sphere.obj",
 		"utah_teapot.obj",
 		"bunny.obj",
 		"suzanne.obj",
@@ -665,52 +665,52 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 //endif
 
 
-	/////------------Load Textures ----------------
-
-
-	DirectX::ScratchImage mipImages = LoadTexture("Resources/uvChecker.png");
-	const DirectX::TexMetadata& metadata0 = mipImages.GetMetadata();
-	ComPtr<ID3D12Resource> textureResource0 = dxCommon->CreateTextureResource(metadata0);
-	ComPtr<ID3D12Resource> intermediateResource0 = dxCommon->UploadTextureData(textureResource0.Get(), mipImages);
-
-	DirectX::ScratchImage mipImages1 = LoadTexture("Resources/monsterBall.png");
-	const DirectX::TexMetadata& metadata1 = mipImages1.GetMetadata();
-	ComPtr<ID3D12Resource> textureResource1 = dxCommon->CreateTextureResource(metadata1);
-	ComPtr<ID3D12Resource> intermediateResource1 = dxCommon->UploadTextureData(textureResource1.Get(), mipImages1);
-
-	DirectX::ScratchImage mipImages2 = LoadTexture("Resources/sample.png");
-	const DirectX::TexMetadata& metadata2 = mipImages2.GetMetadata();
-	ComPtr<ID3D12Resource> textureResource2 = dxCommon->CreateTextureResource(metadata2);
-	ComPtr<ID3D12Resource> intermediateResource2 = dxCommon->UploadTextureData(textureResource2.Get(), mipImages2);
-
-	DirectX::ScratchImage mipImages3 = LoadTexture("Resources/checkerboard.png");
-	const DirectX::TexMetadata& metadata3 = mipImages3.GetMetadata();
-	ComPtr<ID3D12Resource> textureResource3 = dxCommon->CreateTextureResource(metadata3);
-	ComPtr<ID3D12Resource> intermediateResource3 = dxCommon->UploadTextureData(textureResource3.Get(), mipImages3);
-
-	DirectX::ScratchImage mipImages4 = LoadTexture("Resources/grid.png");
-	const DirectX::TexMetadata& metadata4 = mipImages4.GetMetadata();
-	ComPtr<ID3D12Resource> textureResource4 = dxCommon->CreateTextureResource(metadata4);
-	ComPtr<ID3D12Resource> intermediateResource4 = dxCommon->UploadTextureData(textureResource4.Get(), mipImages4);
-
-	DirectX::ScratchImage mipImages5 = LoadTexture("Resources/fence.png");
-	const DirectX::TexMetadata& metadata5 = mipImages5.GetMetadata();
-	ComPtr<ID3D12Resource> textureResource5 = dxCommon->CreateTextureResource(metadata5);
-	ComPtr<ID3D12Resource> intermediateResource5 = dxCommon->UploadTextureData(textureResource5.Get(), mipImages5);
-
-	DirectX::ScratchImage mipImages6 = LoadTexture("Resources/particle.png");
-	const DirectX::TexMetadata& metadata6 = mipImages6.GetMetadata();
-	ComPtr<ID3D12Resource> textureResource6 = dxCommon->CreateTextureResource(metadata6);
-	ComPtr<ID3D12Resource> intermediateResource6 = dxCommon->UploadTextureData(textureResource6.Get(), mipImages6);
-
-	////--------------Load Texture end --------------
+//	/////------------Load Textures ----------------
+//
+//
+//	DirectX::ScratchImage mipImages = LoadTexture("Resources/uvChecker.png");
+//	const DirectX::TexMetadata& metadata0 = mipImages.GetMetadata();
+//	ComPtr<ID3D12Resource> textureResource0 = dxCommon->CreateTextureResource(metadata0);
+//	ComPtr<ID3D12Resource> intermediateResource0 = dxCommon->UploadTextureData(textureResource0.Get(), mipImages);
+//
+//	DirectX::ScratchImage mipImages1 = LoadTexture("Resources/monsterBall.png");
+//	const DirectX::TexMetadata& metadata1 = mipImages1.GetMetadata();
+//	ComPtr<ID3D12Resource> textureResource1 = dxCommon->CreateTextureResource(metadata1);
+//	ComPtr<ID3D12Resource> intermediateResource1 = dxCommon->UploadTextureData(textureResource1.Get(), mipImages1);
+//
+//	DirectX::ScratchImage mipImages2 = LoadTexture("Resources/sample.png");
+//	const DirectX::TexMetadata& metadata2 = mipImages2.GetMetadata();
+//	ComPtr<ID3D12Resource> textureResource2 = dxCommon->CreateTextureResource(metadata2);
+//	ComPtr<ID3D12Resource> intermediateResource2 = dxCommon->UploadTextureData(textureResource2.Get(), mipImages2);
+//
+//	DirectX::ScratchImage mipImages3 = LoadTexture("Resources/checkerboard.png");
+//	const DirectX::TexMetadata& metadata3 = mipImages3.GetMetadata();
+//	ComPtr<ID3D12Resource> textureResource3 = dxCommon->CreateTextureResource(metadata3);
+//	ComPtr<ID3D12Resource> intermediateResource3 = dxCommon->UploadTextureData(textureResource3.Get(), mipImages3);
+//
+//	DirectX::ScratchImage mipImages4 = LoadTexture("Resources/grid.png");
+//	const DirectX::TexMetadata& metadata4 = mipImages4.GetMetadata();
+//	ComPtr<ID3D12Resource> textureResource4 = dxCommon->CreateTextureResource(metadata4);
+//	ComPtr<ID3D12Resource> intermediateResource4 = dxCommon->UploadTextureData(textureResource4.Get(), mipImages4);
+//
+//	DirectX::ScratchImage mipImages5 = LoadTexture("Resources/fence.png");
+//	const DirectX::TexMetadata& metadata5 = mipImages5.GetMetadata();
+//	ComPtr<ID3D12Resource> textureResource5 = dxCommon->CreateTextureResource(metadata5);
+//	ComPtr<ID3D12Resource> intermediateResource5 = dxCommon->UploadTextureData(textureResource5.Get(), mipImages5);
+//
+//	DirectX::ScratchImage mipImages6 = LoadTexture("Resources/particle.png");
+//	const DirectX::TexMetadata& metadata6 = mipImages6.GetMetadata();
+//	ComPtr<ID3D12Resource> textureResource6 = dxCommon->CreateTextureResource(metadata6);
+//	ComPtr<ID3D12Resource> intermediateResource6 = dxCommon->UploadTextureData(textureResource6.Get(), mipImages6);
+//
+//	////--------------Load Texture end --------------
 
 	
 	/*---------------PSO (Pipeline State Object)---------------*/
-//Root Signature
-	D3D12_ROOT_SIGNATURE_DESC descriptionRootSignature{};
-	descriptionRootSignature.Flags =
-		D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+////Root Signature
+//	D3D12_ROOT_SIGNATURE_DESC descriptionRootSignature{};
+//	descriptionRootSignature.Flags =
+//		D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
 
 	D3D12_DESCRIPTOR_RANGE descriptorRange[1] = {};
 	descriptorRange[0].BaseShaderRegister = 0;
@@ -746,11 +746,13 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	staticSamplers[0].MaxLOD = D3D12_FLOAT32_MAX;
 	staticSamplers[0].ShaderRegister = 0;
 	staticSamplers[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-	descriptionRootSignature.pStaticSamplers = staticSamplers;
-	descriptionRootSignature.NumStaticSamplers = _countof(staticSamplers);
-
-	descriptionRootSignature.pParameters = rootParameters;
-	descriptionRootSignature.NumParameters = _countof(rootParameters);
+	
+	
+	//descriptionRootSignature.pStaticSamplers = staticSamplers;
+	//descriptionRootSignature.NumStaticSamplers = _countof(staticSamplers);
+	//
+	//descriptionRootSignature.pParameters = rootParameters;
+	//descriptionRootSignature.NumParameters = _countof(rootParameters);
 
 	
 	 
@@ -892,29 +894,29 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	
 
-	ModelData modelDataInstance;
-	modelDataInstance.vertices.push_back({ .position = {1.0f, 1.0f, 0.0f, 1.0f}, .texcoord = {0.0f, 0.0f}, .normal = {0.0f, 0.0f, 1.0f} });	//top left
-	modelDataInstance.vertices.push_back({ .position = {-1.0f, 1.0f, 0.0f, 1.0f}, .texcoord = {1.0f, 0.0f}, .normal = {0.0f, 0.0f, 1.0f} });	//top right
-	modelDataInstance.vertices.push_back({ .position = {1.0f, -1.0f, 0.0, 1.0f}, .texcoord = {0.0f, 1.0f}, .normal = {0.0f, 0.0f, 1.0f} });	//bottom left
-	modelDataInstance.vertices.push_back({ .position = {1.0f, -1.0f, 0.0, 1.0f}, .texcoord = {0.0f, 1.0f}, .normal = {0.0f, 0.0f, 1.0f} });	//bottom left
-	modelDataInstance.vertices.push_back({ .position = {-1.0f, 1.0f, 0.0f, 1.0f}, .texcoord = {1.0f, 0.0f}, .normal = {0.0f, 0.0f, 1.0f} });	//top right
-	modelDataInstance.vertices.push_back({ .position = {-1.0f, -1.0f, 0.0f, 1.0f}, .texcoord = {1.0f, 1.0f}, .normal = {0.0f, 0.0f, 1.0f} });	//bottom right
-	//modelDataInstance.material.textureFilePatch = "./resources/uvChecker.png";
+	//ModelData modelDataInstance;
+	//modelDataInstance.vertices.push_back({ .position = {1.0f, 1.0f, 0.0f, 1.0f}, .texcoord = {0.0f, 0.0f}, .normal = {0.0f, 0.0f, 1.0f} });	//top left
+	//modelDataInstance.vertices.push_back({ .position = {-1.0f, 1.0f, 0.0f, 1.0f}, .texcoord = {1.0f, 0.0f}, .normal = {0.0f, 0.0f, 1.0f} });	//top right
+	//modelDataInstance.vertices.push_back({ .position = {1.0f, -1.0f, 0.0, 1.0f}, .texcoord = {0.0f, 1.0f}, .normal = {0.0f, 0.0f, 1.0f} });	//bottom left
+	//modelDataInstance.vertices.push_back({ .position = {1.0f, -1.0f, 0.0, 1.0f}, .texcoord = {0.0f, 1.0f}, .normal = {0.0f, 0.0f, 1.0f} });	//bottom left
+	//modelDataInstance.vertices.push_back({ .position = {-1.0f, 1.0f, 0.0f, 1.0f}, .texcoord = {1.0f, 0.0f}, .normal = {0.0f, 0.0f, 1.0f} });	//top right
+	//modelDataInstance.vertices.push_back({ .position = {-1.0f, -1.0f, 0.0f, 1.0f}, .texcoord = {1.0f, 1.0f}, .normal = {0.0f, 0.0f, 1.0f} });	//bottom right
+	////modelDataInstance.material.textureFilePatch = "./resources/uvChecker.png";
 
-	Microsoft::WRL::ComPtr<ID3D12Resource> instanceVertexResource =
-		dxCommon->CreateBufferResource(sizeof(VertexData) * modelDataInstance.vertices.size());
+	//Microsoft::WRL::ComPtr<ID3D12Resource> instanceVertexResource =
+	//	dxCommon->CreateBufferResource(sizeof(VertexData) * modelDataInstance.vertices.size());
 
-	D3D12_VERTEX_BUFFER_VIEW instanceVertexBufferView{};
-	instanceVertexBufferView.BufferLocation = instanceVertexResource->GetGPUVirtualAddress();
-	instanceVertexBufferView.SizeInBytes = UINT(sizeof(VertexData) * modelDataInstance.vertices.size());
-	instanceVertexBufferView.StrideInBytes = sizeof(VertexData);
-	{
-		VertexData* mapped = nullptr;
-		instanceVertexResource->Map(0, nullptr, reinterpret_cast<void**>(&mapped));
-		std::memcpy(mapped, modelDataInstance.vertices.data(),
-			sizeof(VertexData)* modelDataInstance.vertices.size());
-		instanceVertexResource->Unmap(0, nullptr);
-	}
+	//D3D12_VERTEX_BUFFER_VIEW instanceVertexBufferView{};
+	//instanceVertexBufferView.BufferLocation = instanceVertexResource->GetGPUVirtualAddress();
+	//instanceVertexBufferView.SizeInBytes = UINT(sizeof(VertexData) * modelDataInstance.vertices.size());
+	//instanceVertexBufferView.StrideInBytes = sizeof(VertexData);
+	//{
+	//	VertexData* mapped = nullptr;
+	//	instanceVertexResource->Map(0, nullptr, reinterpret_cast<void**>(&mapped));
+	//	std::memcpy(mapped, modelDataInstance.vertices.data(),
+	//		sizeof(VertexData)* modelDataInstance.vertices.size());
+	//	instanceVertexResource->Unmap(0, nullptr);
+	//}
 
 	std::list<Particle> particles;
 	Emitter emitter{};
@@ -967,23 +969,23 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	}
 
 	//Serialize and make into binary
-	ID3DBlob* signatureBlob = nullptr;
-	ID3DBlob* errorBlob = nullptr;
-	hr = D3D12SerializeRootSignature(&descriptionRootSignature,
-		D3D_ROOT_SIGNATURE_VERSION_1, &signatureBlob, &errorBlob);
-	//if (FAILED(hr)) {
-	//	Log(reinterpret_cast<char*>(errorBlob->GetBufferPointer()));
-	//	assert(false);
-	//}
-	//Create Root Signature from binary
-	//Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature = nullptr;
-	hr = dxCommon->GetDevice()->CreateRootSignature(0,
-		signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(),
-		IID_PPV_ARGS(&dxCommon->rootSignature));
-	assert(SUCCEEDED(hr));
+//	ID3DBlob* signatureBlob = nullptr;
+//	ID3DBlob* errorBlob = nullptr;
+//	hr = D3D12SerializeRootSignature(&descriptionRootSignature,
+//		D3D_ROOT_SIGNATURE_VERSION_1, &signatureBlob, &errorBlob);
+//	//if (FAILED(hr)) {
+//	//	Log(reinterpret_cast<char*>(errorBlob->GetBufferPointer()));
+//	//	assert(false);
+//	//}
+//	//Create Root Signature from binary
+//	//Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature = nullptr;
+//	hr = dxCommon->GetDevice()->CreateRootSignature(0,
+//		signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(),
+//		IID_PPV_ARGS(&dxCommon->rootSignature));
+//	assert(SUCCEEDED(hr));
 
 	//Input Layout
-	D3D12_INPUT_ELEMENT_DESC inputElementDescs[3] = {};
+	/*D3D12_INPUT_ELEMENT_DESC inputElementDescs[3] = {};
 	inputElementDescs[0].SemanticName = "POSITION";
 	inputElementDescs[0].SemanticIndex = 0;
 	inputElementDescs[0].Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
@@ -998,7 +1000,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	inputElementDescs[2].AlignedByteOffset = D3D12_APPEND_ALIGNED_ELEMENT;
 	D3D12_INPUT_LAYOUT_DESC inputLayoutDesc{};
 	inputLayoutDesc.pInputElementDescs = inputElementDescs;
-	inputLayoutDesc.NumElements = _countof(inputElementDescs);
+	inputLayoutDesc.NumElements = _countof(inputElementDescs);*/
 
 	//Blend State
 	D3D12_BLEND_DESC blendDesc{};
@@ -1012,33 +1014,33 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	//blendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
 	//blendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
 
-	//Rasterizer State
-	D3D12_RASTERIZER_DESC rasterizerDesc{};
-	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
-	rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;		//D3D12_CULL_MODE_BACK;
-	rasterizerDesc.FrontCounterClockwise = FALSE;
-	rasterizerDesc.DepthBias = D3D12_DEFAULT_DEPTH_BIAS;
-	rasterizerDesc.DepthBiasClamp = D3D12_DEFAULT_DEPTH_BIAS_CLAMP;
-	rasterizerDesc.SlopeScaledDepthBias = D3D12_DEFAULT_SLOPE_SCALED_DEPTH_BIAS;
-	rasterizerDesc.DepthClipEnable = TRUE;
-	rasterizerDesc.MultisampleEnable = FALSE;
-	rasterizerDesc.AntialiasedLineEnable = FALSE;
-	rasterizerDesc.ForcedSampleCount = 0;
-	rasterizerDesc.ConservativeRaster = D3D12_CONSERVATIVE_RASTERIZATION_MODE_OFF;
+	////Rasterizer State
+	//D3D12_RASTERIZER_DESC rasterizerDesc{};
+	//rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
+	//rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;		//D3D12_CULL_MODE_BACK;
+	//rasterizerDesc.FrontCounterClockwise = FALSE;
+	//rasterizerDesc.DepthBias = D3D12_DEFAULT_DEPTH_BIAS;
+	//rasterizerDesc.DepthBiasClamp = D3D12_DEFAULT_DEPTH_BIAS_CLAMP;
+	//rasterizerDesc.SlopeScaledDepthBias = D3D12_DEFAULT_SLOPE_SCALED_DEPTH_BIAS;
+	//rasterizerDesc.DepthClipEnable = TRUE;
+	//rasterizerDesc.MultisampleEnable = FALSE;
+	//rasterizerDesc.AntialiasedLineEnable = FALSE;
+	//rasterizerDesc.ForcedSampleCount = 0;
+	//rasterizerDesc.ConservativeRaster = D3D12_CONSERVATIVE_RASTERIZATION_MODE_OFF;
 
 	//Shader and Compile
 	// Object3d (Model 1)
-	ComPtr<IDxcBlob> vertexShaderBlob = dxCommon->CompileShader(L"Resources/shaders/Object3d.VS.hlsl", L"vs_6_0");
+	/*ComPtr<IDxcBlob> vertexShaderBlob = dxCommon->CompileShader(L"Resources/shaders/Object3d.VS.hlsl", L"vs_6_0");
 	ComPtr<IDxcBlob> pixelShaderBlob = dxCommon->CompileShader(L"Resources/shaders/Object3d.PS.hlsl", L"ps_6_0");
 	assert(vertexShaderBlob != nullptr);
-	assert(pixelShaderBlob != nullptr);
+	assert(pixelShaderBlob != nullptr);*/
 	//assert(vertexShaderBlob && pixelShaderBlob);
 
 	// Particle (Model 2)
-	ComPtr<IDxcBlob> particleVSBlob = dxCommon->CompileShader(L"Resources/shaders/Particle.VS.hlsl", L"vs_6_0");
+	/*ComPtr<IDxcBlob> particleVSBlob = dxCommon->CompileShader(L"Resources/shaders/Particle.VS.hlsl", L"vs_6_0");
 	ComPtr<IDxcBlob> particlePSBlob = dxCommon->CompileShader(L"Resources/shaders/Particle.PS.hlsl", L"ps_6_0");
 	assert(particleVSBlob != nullptr);
-	assert(particlePSBlob != nullptr);
+	assert(particlePSBlob != nullptr);*/
 	//assert(particleVSBlob && particlePSBlob);
 
 	//////////D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
@@ -1047,11 +1049,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	//////////dsvDesc.Flags = D3D12_DSV_FLAG_NONE;
 	//////////device->CreateDepthStencilView(depthStencilResource.Get(), &dsvDesc, dsvDescriptorHeap->GetCPUDescriptorHandleForHeapStart());
 	////////////
-	D3D12_DEPTH_STENCIL_DESC depthStencilDesc{};
+	/*D3D12_DEPTH_STENCIL_DESC depthStencilDesc{};
 	depthStencilDesc.DepthEnable = true;
 	depthStencilDesc.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
 	depthStencilDesc.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
-	depthStencilDesc.StencilEnable = false;
+	depthStencilDesc.StencilEnable = false;*/
 
 	/*------------PSO end--------------*/
 
@@ -1100,45 +1102,45 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	//}
 	
 	//ParticlePipelineStates
-	Microsoft::WRL::ComPtr<ID3D12PipelineState> particlePipelineStates[kCountOfBlendMode];
-	for (int i = 0; i < kCountOfBlendMode; ++i) {
-		D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = graphicsPipelineStateDesc;	//copy base
-		psoDesc.pRootSignature = dxCommon->particleRootSignature.Get();
-		psoDesc.VS = { particleVSBlob->GetBufferPointer(), particleVSBlob->GetBufferSize() };
-		psoDesc.PS = { particlePSBlob->GetBufferPointer(), particlePSBlob->GetBufferSize() };
-		psoDesc.BlendState = CreateBlendDesc(i);
-	
-		D3D12_DEPTH_STENCIL_DESC ds = depthStencilDesc;
-		ds.DepthWriteMask = (i == kBlendModeNone)
-			? D3D12_DEPTH_WRITE_MASK_ALL
-			: D3D12_DEPTH_WRITE_MASK_ZERO;
-		psoDesc.DepthStencilState = ds;
-		psoDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
-	
-		hr = dxCommon->GetDevice()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&dxCommon->particlePipelineStates[i]));
-		assert(SUCCEEDED(hr));
-	}
+	///Microsoft::WRL::ComPtr<ID3D12PipelineState> particlePipelineStates[kCountOfBlendMode];
+	///for (int i = 0; i < kCountOfBlendMode; ++i) {
+	///	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = graphicsPipelineStateDesc;	//copy base
+	///	psoDesc.pRootSignature = dxCommon->particleRootSignature.Get();
+	///	psoDesc.VS = { particleVSBlob->GetBufferPointer(), particleVSBlob->GetBufferSize() };
+	///	psoDesc.PS = { particlePSBlob->GetBufferPointer(), particlePSBlob->GetBufferSize() };
+	///	psoDesc.BlendState = CreateBlendDesc(i);
+	///
+	///	D3D12_DEPTH_STENCIL_DESC ds = depthStencilDesc;
+	///	ds.DepthWriteMask = (i == kBlendModeNone)
+	///		? D3D12_DEPTH_WRITE_MASK_ALL
+	///		: D3D12_DEPTH_WRITE_MASK_ZERO;
+	///	psoDesc.DepthStencilState = ds;
+	///	psoDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
+	///
+	///	hr = dxCommon->GetDevice()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&dxCommon->particlePipelineStates[i]));
+	///	assert(SUCCEEDED(hr));
+	///}
 
-	//Vertex Resource
-	D3D12_HEAP_PROPERTIES uploadHeapProperties{};
-	uploadHeapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
-	D3D12_RESOURCE_DESC vertexResourceDesc{};
-	vertexResourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-	vertexResourceDesc.Width = sizeof(VertexData) * 6;
-	vertexResourceDesc.Height = 1;
-	
-	vertexResourceDesc.DepthOrArraySize = 1;
-	vertexResourceDesc.MipLevels = 1;
-	vertexResourceDesc.SampleDesc.Count = 1;
-	vertexResourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+	////Vertex Resource
+	//D3D12_HEAP_PROPERTIES uploadHeapProperties{};
+	//uploadHeapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
+	//D3D12_RESOURCE_DESC vertexResourceDesc{};
+	//vertexResourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+	//vertexResourceDesc.Width = sizeof(VertexData) * 6;
+	//vertexResourceDesc.Height = 1;
+	//
+	//vertexResourceDesc.DepthOrArraySize = 1;
+	//vertexResourceDesc.MipLevels = 1;
+	//vertexResourceDesc.SampleDesc.Count = 1;
+	//vertexResourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
 
 
-	std::vector<Sprite*> sprites;
-	for (uint32_t i = 0; i < 5; ++i) {
-		Sprite* sprite = new Sprite();
-		sprite->Initialize(spriteCommon, "Resources/uvChecker.png");
-		sprites.push_back(sprite);
-	}
+	//std::vector<Sprite*> sprites;
+	//for (uint32_t i = 0; i < 5; ++i) {
+	//	Sprite* sprite = new Sprite();
+	//	sprite->Initialize(spriteCommon, "Resources/uvChecker.png");
+	//	sprites.push_back(sprite);
+	//}
 
 	//-------------------Make model data *start*
 
@@ -1154,7 +1156,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	//-------------------Make model data *end*
 
-	D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc0{};
+	/*D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc0{};
 	srvDesc0.Format = metadata0.format;
 	srvDesc0.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
 	srvDesc0.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
@@ -1194,7 +1196,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	srvDesc6.Format = metadata6.format;
 	srvDesc6.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
 	srvDesc6.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
-	srvDesc6.Texture2D.MipLevels = UINT(metadata6.mipLevels);
+	srvDesc6.Texture2D.MipLevels = UINT(metadata6.mipLevels);*/
 
 	//instancing SRV
 	D3D12_SHADER_RESOURCE_VIEW_DESC instancingSrvDesc{};

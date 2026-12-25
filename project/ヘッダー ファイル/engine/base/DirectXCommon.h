@@ -63,6 +63,8 @@ public:
 	void PostDraw();
 	void Finalize();
 
+	D3D12_BLEND_DESC CreateBlendDesc(int mode);
+
 	// Initialization functions for each component
 	void Device();
 	void Command();
