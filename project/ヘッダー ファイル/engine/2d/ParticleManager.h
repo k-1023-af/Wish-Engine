@@ -2,16 +2,29 @@
 #include "ヘッダー ファイル/engine/base/SrvManager.h"
 #include "ヘッダー ファイル/engine/base/DirectXCommon.h"
 #include "ヘッダー ファイル/engine/math/Function.h"
+#include <ヘッダー ファイル/engine/base/TextureManager.h>
+#include <ヘッダー ファイル/engine/base/WinApp.h>
+#include <ヘッダー ファイル/engine/Camera.h>
 
 class ParticleManager
 {
 public:
+	static const uint32_t kNumMaxInstance = 100;
+
 	struct ParticleGroup {
 		//MaterialData textureFilePath and SRV Index;
-		//Particle std::list<Particle> particles;
+		std::string textureFilePath;
+		uint32_t srvIndex = 0;
+		
+		std::list<Particle> particles;
+
 		//Instancing Resource
-		//Instancing number
+		Microsoft::WRL::ComPtr<ID3D12Resource> instancingResource;
+		uint32_t numInstance = 0;
+		uint32_t instancingSrvIndex = 0;
+
 		//Instancing data stored pointer
+		ParticleForGPU* instancingData = nullptr;
 	};
 
 	void Initialize(DirectXCommon* dxCommon, SrvManager* srvManager);
@@ -21,9 +34,12 @@ public:
 	void CreateParticleGroup(const std::string name, const std::string textureFilePath);
 	void Emit(const std::string name, const Vector3& position, uint32_t count);
 
+	void SetCamera(Camera* camera) { this->camera = camera; }
+
 private:
 	DirectXCommon* dxCommon;
 	SrvManager* srvManager;
+	Camera* camera = nullptr;
 
 	std::unordered_map<std::string, ParticleGroup> particleGroups;
 

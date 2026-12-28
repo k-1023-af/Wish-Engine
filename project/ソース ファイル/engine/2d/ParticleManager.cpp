@@ -1,6 +1,7 @@
 #include "ヘッダー ファイル/engine/2d/ParticleManager.h"
 #include <random>
 
+
 void ParticleManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager)
 {
 	assert(dxCommon);
@@ -17,27 +18,190 @@ void ParticleManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager
 	// Vertex Resource
 	// Vertex Buffer view
 	// Vertex Resource Vertex Data storage
+
+	CreatePipeline();
+	CreateVertexResource();
+	InitializeVertexData();
+	VertexBufferView();
+	WriteVertexDataToVertexResource();
 }
 
 void ParticleManager::Update()
 {
+	assert(camera);
+
+	const float kDeltaTime = 1.0f / 60.0f;
+
+	// Obtain the view matrix and projection matrix from the camera
+	const Matrix4x4& viewMatrix = camera->GetViewMatrix();
+	const Matrix4x4& projectionMatrix = camera->GetProjectionMatrix();
+	const Matrix4x4 viewProjectionMatrix = Multiply(viewMatrix, projectionMatrix);
+
+	// Billboard Matrix 
+	Matrix4x4 backToFrontMatrix = MakeIdentity4x4(backToFrontMatrix);
+	
+	backToFrontMatrix.m[0][0] = viewMatrix.m[0][0];
+	backToFrontMatrix.m[0][1] = viewMatrix.m[1][0];
+	backToFrontMatrix.m[0][2] = viewMatrix.m[2][0];
+	
+	backToFrontMatrix.m[1][0] = viewMatrix.m[0][1];
+	backToFrontMatrix.m[1][1] = viewMatrix.m[1][1];
+	backToFrontMatrix.m[1][2] = viewMatrix.m[2][1];
+	
+	backToFrontMatrix.m[2][0] = viewMatrix.m[0][2];
+	backToFrontMatrix.m[2][1] = viewMatrix.m[1][2];
+	backToFrontMatrix.m[2][2] = viewMatrix.m[2][2];
+	 
+	
+	// Process all particle groups
+	for (auto& [name, group] : particleGroups) {
+		group.numInstance = 0;
+
+		for (auto it = group.particles.begin(); it != group.particles.end();) {
+			Particle& p = *it;
+
+			if (p.currentTime >= p.lifeTime) {
+				it = group.particles.erase(it);
+				continue;
+			}
+			// Acceleration Field
+			if (IsCollision(accelerationField.area, p.transform.translate)) {
+				p.velocity.x += accelerationField.acceleration.x * kDeltaTime;
+				p.velocity.y += accelerationField.acceleration.y * kDeltaTime;
+				p.velocity.z += accelerationField.acceleration.z * kDeltaTime;
+			}
+
+			p.transform.translate.x += p.velocity.x * kDeltaTime;
+			p.transform.translate.y += p.velocity.y * kDeltaTime;
+			p.transform.translate.z += p.velocity.z * kDeltaTime;
+			p.currentTime += kDeltaTime;
+
+			if (group.numInstance < kNumMaxInstance) {
+				//world matrix (billboard or regular)
+				Matrix4x4 worldMatrix = MakeBillboardWorld(
+					p.transform.scale,
+					p.transform.rotate,
+					p.transform.translate,
+					backToFrontMatrix,
+					useBillboard
+				);
+
+				//Composite WVP matrix
+				Matrix4x4 worldViewProjectionMatrix = Multiply(worldMatrix, viewProjectionMatrix);
+
+				float alpha = 1.0f - (p.currentTime / p.lifeTime);
+
+				group.instancingData[group.numInstance].World = worldMatrix;
+				group.instancingData[group.numInstance].WVP = worldViewProjectionMatrix;
+				group.instancingData[group.numInstance].color = {
+					p.color.x,
+					p.color.y,
+					p.color.z,
+					alpha
+				};
+				++group.numInstance;
+			}
+			++it;
+		}
+	}
+
+	// remove from the group if they have reached the end of their lifespan
+	// calculate (accelerate) the field's influence
+	// movement processing (add velocity to coordinate)
+	// add elapsed time
+	// calculate world matrix
+	// composite world view projection matrix
+	// write one instancing data entry
+
+
+	//process all particles within all particle groups using nested for loops
+
 }
 
 void ParticleManager::Draw()
 {
+	//Command: Set root signature
+	//Common: Set PSO(Pipeline State Object)
+	//Command: Set primitive topology(drawing shape)
+	//Command: Set VBV (Vertext Buffer View)
+	//Process all particle groups
+
+	//Command: Set the Descriptor Table for the Texture's SRV
+	//Command: Set the Descriptor Table for the SRV of the instancing Data
+	//Command: DrawCall(instancingDrawing)
 }
 
 void ParticleManager::CreateParticleGroup(const std::string name, const std::string textureFilePath)
 {
-	assert(name);
-	ParticleGroup particleGroup;
+	//Check if the name is already registered and assert
+	assert(!particleGroups.contains(name));
+	//Create a new empty particle group and register it to the container
+	ParticleGroup& particleGroup = particleGroups[name];
 
+	//new particle group
+		//* set the texture file path in the material data
+	particleGroup.textureFilePath = textureFilePath;
+		//* Load the texture (this can be done beforehand)
+	TextureManager::GetInstance()->LoadTexture(textureFilePath);
+		//* Record the textures's SRV index in the material data
+	particleGroup.srvIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(textureFilePath);
+		
+	// create Instancing Resource and map it
+	particleGroup.instancingResource = dxCommon->CreateBufferResource(sizeof(ParticleForGPU) * kNumMaxInstance);
+	particleGroup.instancingResource->Map(0, nullptr, reinterpret_cast<void**>(&particleGroup.instancingData));
+	particleGroup.numInstance = 0;
 
+	// Initialize matrices to identity
+	for (uint32_t i = 0; i < kNumMaxInstance; ++i) {
+		MakeIdentity4x4(particleGroup.instancingData[i].WVP);
+		MakeIdentity4x4(particleGroup.instancingData[i].World);
+		particleGroup.instancingData[i].color = { 1.0f, 1.0f, 1.0f, 1.0f };
+	}
 
-}
+		//* Reserve SRV for instancing and record the SRV index
+	particleGroup.instancingSrvIndex = srvManager->Allocate();
+		//* SRV generation (structured buffer settings)
+	srvManager->CreateSRVforStructuredBuffer(
+		particleGroup.instancingSrvIndex, 
+		particleGroup.instancingResource.Get(), 
+		kNumMaxInstance, sizeof(ParticleForGPU)
+	);
+}		
 
 void ParticleManager::Emit(const std::string name, const Vector3& position, uint32_t count)
 {
+	assert(particleGroups.contains(name));
+	ParticleGroup& group = particleGroups[name];
+
+	std::uniform_real_distribution<float> distPos(-1.0f, 1.0f);
+	std::uniform_real_distribution<float> distVel(-1.0f, 1.0f);
+	std::uniform_real_distribution<float> distColor(0.0f, 1.0f);
+	std::uniform_real_distribution<float> distTime(1.0f, 3.0f);
+
+	for (uint32_t i = 0; i < count; ++i) {
+		Particle particle{};
+		particle.transform.scale = { 1.0f, 1.0f, 1.0f };
+		particle.transform.rotate = { 0.0f, 0.0f, 0.0f };
+		particle.transform.translate = {
+			position.x + distPos(randomEngine),
+			position.y + distPos(randomEngine),
+			position.z + distPos(randomEngine)
+		};
+		particle.velocity = {
+			distVel(randomEngine),
+			distVel(randomEngine),
+			distVel(randomEngine)
+		};
+		particle.color = {
+			distColor(randomEngine),
+			distColor(randomEngine),
+			distColor(randomEngine)
+		};
+		particle.lifeTime = distTime(randomEngine);
+		particle.currentTime = 0.0f;
+
+		group.particles.push_back(particle);
+	}
 }
 
 void ParticleManager::CreatePipeline()
@@ -60,9 +224,11 @@ void ParticleManager::CreatePipeline()
 
 	D3D12_ROOT_PARAMETER rootParameters[3] = {};
 	// [0] VS : Instancing Structured Buffer
-	rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+	rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+	rootParameters[0].DescriptorTable.pDescriptorRanges = descriptorRange;
 	rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-	rootParameters[0].Descriptor.ShaderRegister = 0;
+	rootParameters[0].DescriptorTable.NumDescriptorRanges = 1;
+	// 
 	// [1] PS : Material Constant Buffer View
 	rootParameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 	rootParameters[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
@@ -70,7 +236,7 @@ void ParticleManager::CreatePipeline()
 	// [2] PS : Texture SRV
 	rootParameters[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
 	rootParameters[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-	rootParameters[2].DescriptorTable.pDescriptorRanges = descriptorRange;
+	rootParameters[2].DescriptorTable.pDescriptorRanges = textureRange;
 	rootParameters[2].DescriptorTable.NumDescriptorRanges = 1; // _countof(descriptorRange);
 
 	D3D12_STATIC_SAMPLER_DESC staticSamplers[1] = {};
@@ -97,7 +263,7 @@ void ParticleManager::CreatePipeline()
 		D3D_ROOT_SIGNATURE_VERSION_1, &signatureBlob, &errorBlob);
 	hr = device->CreateRootSignature(0,
 		signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(),
-		IID_PPV_ARGS(&dxCommon->rootSignature));
+		IID_PPV_ARGS(&dxCommon->particleRootSignature));
 	assert(SUCCEEDED(hr));
 
 	D3D12_INPUT_ELEMENT_DESC inputElementDescs[3] = {};
@@ -168,9 +334,6 @@ void ParticleManager::CreatePipeline()
 		assert(SUCCEEDED(hr));
 	}
 	
-
-	
-
 }
 
 void ParticleManager::InitializeVertexData()
@@ -202,7 +365,7 @@ void ParticleManager::InitializeVertexData()
 
 void ParticleManager::CreateVertexResource()
 {
-	vertexResource_ = dxCommon->CreateBufferResource(sizeof(VertexData) * 4);
+	vertexResource_ = dxCommon->CreateBufferResource(sizeof(VertexData) * 6);
 	vertexResource_->SetName(L"vertexResourceParticle");
 
 	vertexBufferView.BufferLocation = vertexResource_->GetGPUVirtualAddress();
