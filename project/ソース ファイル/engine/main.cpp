@@ -51,6 +51,7 @@
 #endif
 #include <ヘッダー ファイル/engine/base/SrvManager.h>
 #include <ヘッダー ファイル/engine/2d/ParticleManager.h>
+#include <ヘッダー ファイル/engine/2d/ParticleEmitter.h>
 
 
 #pragma comment(lib, "xaudio2.lib")
@@ -62,7 +63,7 @@
 #pragma comment(lib, "dxguid.lib")
 //#pragma comment(lib, "Dbghelp.lib")
 
-float pi = 3.14f;
+//float pi = 3.14f;
 float particleLifeTime = 2.0f;
 
 bool useDebugCamera = false;
@@ -78,56 +79,58 @@ bool showSprite = false;
 
 bool showModel1 = false;
 bool showModel2 = true;
+bool showModel2Object = true;
+bool showModel2Particles = true;
 
-D3D12_BLEND_DESC CreateBlendDesc(int mode) {
-	D3D12_BLEND_DESC desc{};
-	desc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
-	desc.RenderTarget[0].BlendEnable = TRUE;
-
-	// Default alpha channel
-	desc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
-	desc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-	desc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
-
-	switch (mode)
-	{
-	case kBlendModeNone:
-		desc.RenderTarget[0].BlendEnable = FALSE;
-		break;
-
-	case kBlendModeNormal:          // normal alpha blending
-		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
-		desc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-		desc.RenderTarget[0].DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
-		break;
-
-	case kBlendModeAdd:             // additive
-		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
-		desc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-		desc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
-		break;
-
-	case kBlendModeSubtract:        // subtractive
-		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
-		desc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_REV_SUBTRACT;
-		desc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
-		break;
-
-	case kBlendModeMultiply:        // multiply
-		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_DEST_COLOR;
-		desc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-		desc.RenderTarget[0].DestBlend = D3D12_BLEND_ZERO;
-		break;
-
-	case kBlendModeScreen:          // screen
-		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_INV_DEST_COLOR;
-		desc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-		desc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
-		break;
-	}
-
-	return desc;
-}
+//D3D12_BLEND_DESC CreateBlendDesc(int mode) {
+//	D3D12_BLEND_DESC desc{};
+//	desc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+//	desc.RenderTarget[0].BlendEnable = TRUE;
+//
+//	// Default alpha channel
+//	desc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
+//	desc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
+//	desc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
+//
+//	switch (mode)
+//	{
+//	case kBlendModeNone:
+//		desc.RenderTarget[0].BlendEnable = FALSE;
+//		break;
+//
+//	case kBlendModeNormal:          // normal alpha blending
+//		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
+//		desc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+//		desc.RenderTarget[0].DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
+//		break;
+//
+//	case kBlendModeAdd:             // additive
+//		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
+//		desc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+//		desc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
+//		break;
+//
+//	case kBlendModeSubtract:        // subtractive
+//		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
+//		desc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_REV_SUBTRACT;
+//		desc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
+//		break;
+//
+//	case kBlendModeMultiply:        // multiply
+//		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_DEST_COLOR;
+//		desc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+//		desc.RenderTarget[0].DestBlend = D3D12_BLEND_ZERO;
+//		break;
+//
+//	case kBlendModeScreen:          // screen
+//		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_INV_DEST_COLOR;
+//		desc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+//		desc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
+//		break;
+//	}
+//
+//	return desc;
+//}
 
 SoundData SoundLoadWave(const char* filename) {
 	
@@ -380,86 +383,86 @@ Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> CreateDescriptorHeap(
 	return descriptorHeap;
 }
 
-SphereMesh DrawSphere(const uint32_t subdivision, float radius) {
-	SphereMesh mesh;
-
-	const uint32_t kSubdivision = subdivision;  ////
-	const float kLatEvery = pi / float(kSubdivision); /////
-	const float kLonEvery = (2.0f * pi) / float(kSubdivision); /////
-
-	mesh.vertices.reserve(kSubdivision * kSubdivision * 6);
-
-	for (uint32_t latIndex = 0; latIndex < kSubdivision; ++latIndex) {
-		float lat = -pi / 2.0f + kLatEvery * latIndex;
-		float latNext = lat + kLatEvery;
-
-		for (uint32_t lonIndex = 0; lonIndex < kSubdivision; ++lonIndex) {
-			uint32_t startIndex = (latIndex * kSubdivision + lonIndex) * 6;
-
-			float lon = lonIndex * kLonEvery;
-			float lonNext = lon + kLonEvery;
-
-			float u = (float)lonIndex / (float)kSubdivision;
-			float v = 1.0f - (float)latIndex / (float)kSubdivision;
-			float vNext = 1.0f - (float)(latIndex + 1) / (float)kSubdivision;
-			float uNext = (float)(lonIndex + 1) / (float)kSubdivision;
-
-			VertexData vertexData[6] = {}; //a,b,c, c,b,d
-			vertexData[0].position.x = radius * cos(lat) * cosf(lon);
-			vertexData[0].position.y = radius * sin(lat);
-			vertexData[0].position.z = radius * cos(lat) * sin(lon);
-			vertexData[0].position.w = 1.0f;
-			vertexData[0].texcoord = { u, v }; //a
-			vertexData[0].normal = { vertexData[0].position.x, vertexData[0].position.y, vertexData[0].position.z };
-			
-			vertexData[1].position.x = radius * cos(latNext) * cosf(lon);
-			vertexData[1].position.y = radius * sin(latNext);
-			vertexData[1].position.z = radius * cos(latNext) * sin(lon);
-			vertexData[1].position.w = 1.0f;
-			vertexData[1].texcoord = { u, vNext };  //b
-			vertexData[1].normal = { vertexData[1].position.x, vertexData[1].position.y, vertexData[1].position.z };
-			
-			vertexData[2].position.x = radius * cos(lat) * cosf(lonNext);
-			vertexData[2].position.y = radius * sin(lat);
-			vertexData[2].position.z = radius * cos(lat) * sin(lonNext);
-			vertexData[2].position.w = 1.0f;
-			vertexData[2].texcoord = { uNext, v }; //c
-			vertexData[2].normal = { vertexData[2].position.x, vertexData[2].position.y, vertexData[2].position.z };
-
-			vertexData[3].position = vertexData[2].position;
-			vertexData[3].texcoord = vertexData[2].texcoord;
-			vertexData[3].normal = { vertexData[3].position.x, vertexData[3].position.y, vertexData[3].position.z };
-
-			vertexData[4].position = vertexData[1].position;
-			vertexData[4].texcoord = vertexData[1].texcoord;
-			vertexData[4].normal = { vertexData[4].position.x, vertexData[4].position.y, vertexData[4].position.z };
-
-			vertexData[5].position.x = radius * cos(latNext) * cosf(lonNext);
-			vertexData[5].position.y = radius * sin(latNext);
-			vertexData[5].position.z = radius * cos(latNext) * sin(lonNext);
-			vertexData[5].position.w = 1.0f;
-			vertexData[5].texcoord = { uNext, vNext}; //d
-			vertexData[5].normal = { vertexData[5].position.x, vertexData[5].position.y, vertexData[5].position.z };
-
-			//vertices
-			for (int i = 0; i < 6; ++i) {
-				mesh.vertices.push_back(vertexData[i]);
-			}
-			// Normalize 
-			for (auto& v : mesh.vertices) {
-				float length = sqrtf(v.normal.x * v.normal.x +
-					v.normal.y * v.normal.y +
-					v.normal.z * v.normal.z);
-				if (length > 0.0f) {
-					v.normal.x /= length;
-					v.normal.y /= length;
-					v.normal.z /= length;
-				}
-			}
-		}
-	}
-	return mesh;
-}
+//SphereMesh DrawSphere(const uint32_t subdivision, float radius) {
+//	SphereMesh mesh;
+//
+//	const uint32_t kSubdivision = subdivision;  ////
+//	const float kLatEvery = pi / float(kSubdivision); /////
+//	const float kLonEvery = (2.0f * pi) / float(kSubdivision); /////
+//
+//	mesh.vertices.reserve(kSubdivision * kSubdivision * 6);
+//
+//	for (uint32_t latIndex = 0; latIndex < kSubdivision; ++latIndex) {
+//		float lat = -pi / 2.0f + kLatEvery * latIndex;
+//		float latNext = lat + kLatEvery;
+//
+//		for (uint32_t lonIndex = 0; lonIndex < kSubdivision; ++lonIndex) {
+//			uint32_t startIndex = (latIndex * kSubdivision + lonIndex) * 6;
+//
+//			float lon = lonIndex * kLonEvery;
+//			float lonNext = lon + kLonEvery;
+//
+//			float u = (float)lonIndex / (float)kSubdivision;
+//			float v = 1.0f - (float)latIndex / (float)kSubdivision;
+//			float vNext = 1.0f - (float)(latIndex + 1) / (float)kSubdivision;
+//			float uNext = (float)(lonIndex + 1) / (float)kSubdivision;
+//
+//			VertexData vertexData[6] = {}; //a,b,c, c,b,d
+//			vertexData[0].position.x = radius * cos(lat) * cosf(lon);
+//			vertexData[0].position.y = radius * sin(lat);
+//			vertexData[0].position.z = radius * cos(lat) * sin(lon);
+//			vertexData[0].position.w = 1.0f;
+//			vertexData[0].texcoord = { u, v }; //a
+//			vertexData[0].normal = { vertexData[0].position.x, vertexData[0].position.y, vertexData[0].position.z };
+//			
+//			vertexData[1].position.x = radius * cos(latNext) * cosf(lon);
+//			vertexData[1].position.y = radius * sin(latNext);
+//			vertexData[1].position.z = radius * cos(latNext) * sin(lon);
+//			vertexData[1].position.w = 1.0f;
+//			vertexData[1].texcoord = { u, vNext };  //b
+//			vertexData[1].normal = { vertexData[1].position.x, vertexData[1].position.y, vertexData[1].position.z };
+//			
+//			vertexData[2].position.x = radius * cos(lat) * cosf(lonNext);
+//			vertexData[2].position.y = radius * sin(lat);
+//			vertexData[2].position.z = radius * cos(lat) * sin(lonNext);
+//			vertexData[2].position.w = 1.0f;
+//			vertexData[2].texcoord = { uNext, v }; //c
+//			vertexData[2].normal = { vertexData[2].position.x, vertexData[2].position.y, vertexData[2].position.z };
+//
+//			vertexData[3].position = vertexData[2].position;
+//			vertexData[3].texcoord = vertexData[2].texcoord;
+//			vertexData[3].normal = { vertexData[3].position.x, vertexData[3].position.y, vertexData[3].position.z };
+//
+//			vertexData[4].position = vertexData[1].position;
+//			vertexData[4].texcoord = vertexData[1].texcoord;
+//			vertexData[4].normal = { vertexData[4].position.x, vertexData[4].position.y, vertexData[4].position.z };
+//
+//			vertexData[5].position.x = radius * cos(latNext) * cosf(lonNext);
+//			vertexData[5].position.y = radius * sin(latNext);
+//			vertexData[5].position.z = radius * cos(latNext) * sin(lonNext);
+//			vertexData[5].position.w = 1.0f;
+//			vertexData[5].texcoord = { uNext, vNext}; //d
+//			vertexData[5].normal = { vertexData[5].position.x, vertexData[5].position.y, vertexData[5].position.z };
+//
+//			//vertices
+//			for (int i = 0; i < 6; ++i) {
+//				mesh.vertices.push_back(vertexData[i]);
+//			}
+//			// Normalize 
+//			for (auto& v : mesh.vertices) {
+//				float length = sqrtf(v.normal.x * v.normal.x +
+//					v.normal.y * v.normal.y +
+//					v.normal.z * v.normal.z);
+//				if (length > 0.0f) {
+//					v.normal.x /= length;
+//					v.normal.y /= length;
+//					v.normal.z /= length;
+//				}
+//			}
+//		}
+//	}
+//	return mesh;
+//}
 
 
 DirectX::ScratchImage LoadTexture(const std::string& filePath) {
@@ -539,11 +542,27 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	Camera* camera = new Camera();
 	camera->SetRotate({ 0.0f, 0.0f, 0.0f });
-	camera->SetTranslate({ 0.0f, 0.0f, 0.0f });
+	camera->SetTranslate({ 0.0f, 0.0f, -10.0f });
+	object3dCommon->SetDefaultCamera(camera);
 
 	ParticleManager* particleManager = new ParticleManager();
+	particleManager->Initialize(dxCommon, srvManager);
+	particleManager->CreateParticleGroup("default", "Resources/particle.png");
 	particleManager->SetCamera(camera);
-	object3dCommon->SetDefaultCamera(camera);
+
+	WorldTransform emitterTransform{};
+	emitterTransform.scale = { 1.0f, 1.0f, 1.0f };
+	emitterTransform.rotate = { 0.0f, 0.0f, 0.0f };
+	emitterTransform.translate = { 0.0f, 0.0f, 0.0f };
+	ParticleEmitter defaultEmitter(
+		particleManager,
+		"default",
+		emitterTransform,
+		3,
+		0.5f
+	);
+
+	particleManager->Emit("default", { 0.0f, 0.0f, 5.0f }, 10, {});
 
 	ModelCommon* modelCommon = new ModelCommon();
 	modelCommon->Initialize(dxCommon);
@@ -612,6 +631,27 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	ImguiManager* imguiManager = new ImguiManager();
 	imguiManager->Initialize(winApp, dxCommon, srvManager);
 #endif
+
+
+	// Emitter 1: Rising orange sparks
+	ParticleEmitter sparkEmitter(particleManager, "default", emitterTransform, 5, 0.1f);
+	auto& sparkSettings = sparkEmitter.GetSettings();
+	sparkSettings.spawnRangeMin = { -0.2f, 0.0f, -0.2f };
+	sparkSettings.spawnRangeMax = { 0.2f, 0.0f,  0.2f };
+	sparkSettings.velocityMin = { -1.0f, 2.0f, -1.0f };
+	sparkSettings.velocityMax = { 1.0f, 5.0f,  1.0f };
+	sparkSettings.scale = { 0.3f, 0.3f,  0.3f };
+	sparkSettings.randomColor = false;
+	sparkSettings.color = { 1.0f, 0.5f,  0.1f, 1.0f };
+	sparkSettings.lifeTimeMin = 0.3f;
+	sparkSettings.lifeTimeMax = 0.8f;
+
+	// Emitter 2: Slow wide random confetti
+	ParticleEmitter confettiEmitter(particleManager, "default", emitterTransform, 3, 0.5f);
+	confettiEmitter.GetSettings().randomColor = true;
+
+
+
 	
 #pragma endregion
 
@@ -922,24 +962,26 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	//	instanceVertexResource->Unmap(0, nullptr);
 	//}
 
-	std::list<Particle> particles;
-	Emitter emitter{};
-	emitter.count = 3;
-	emitter.frequency = 0.5f;
-	emitter.frequencyTime = 0.0f;
-	emitter.transform.translate = { 0.0f, 0.0f, 0.f };
-	emitter.transform.rotate = { 0.0f, 0.0f, 0.0f };
-	emitter.transform.scale = { 1.0f, 1.0f, 1.0f };
-
-	particles.splice(particles.end(), Emit(emitter, randomEngine, materialSpriteData->color));
+	//std::list<Particle> particles;
+	//Emitter emitter{};
+	//emitter.count = 3;
+	//emitter.frequency = 0.5f;
+	//emitter.frequencyTime = 0.0f;
+	//emitter.transform.translate = { 0.0f, 0.0f, 0.f };
+	//emitter.transform.rotate = { 0.0f, 0.0f, 0.0f };
+	//emitter.transform.scale = { 1.0f, 1.0f, 1.0f };
+	//
+	//particles.splice(particles.end(), Emit(emitter, randomEngine, materialSpriteData->color));
 	///	particles.push_back(MakeNewParticle(randomEngine, emitter.transform.translate));
 	
-	const uint32_t kNumInstanceMax = 100;
-	uint32_t numInstance = 10;
+	//const uint32_t kNumInstanceMax = 100;
+	//uint32_t numInstance = 10;
 	
 	bool isUpdate = false;
 	float spacing = 0.1f;
 	Vector3 offset = { 0.2f, 0.3f, 0.0f };
+
+	static int spriteTextureIndex = 0;
 	///for (uint32_t index = 0; index < kNumInstanceMax; ++index) {
 	///	//particles[index].transform.scale = { 1.0f, 1.0f, 1.0f };
 	///	//particles[index].transform.rotate = { 0.0f, 0.0f, 0.0f };
@@ -957,20 +999,20 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	///	particles[index].transform.translate = { distribution(randomEngine), distribution(randomEngine), distribution(randomEngine) };
 	///	particles[index].velocity = { distribution(randomEngine), distribution(randomEngine), distribution(randomEngine) };
 	///}
-	AccelerationField accelerationField;
-	accelerationField.acceleration = { 15.0f, 0.0f, 0.0f };
-	accelerationField.area.min = { -1.0f, -1.0f, -1.0f };
-	accelerationField.area.max = { 1.0f, 1.0f, 1.0f };
-
-	Microsoft::WRL::ComPtr<ID3D12Resource> instanceWVPResource =
-		dxCommon->CreateBufferResource(sizeof(ParticleForGPU) * kNumInstanceMax);
-	ParticleForGPU* instancingData = nullptr;
-	instanceWVPResource->Map(0, nullptr, reinterpret_cast<void**>(&instancingData));
-
-	for (uint32_t index = 0; index < numInstance; ++index) {
-		instancingData[index].WVP = MakeIdentity4x4(instancingData[index].WVP);
-		instancingData[index].World = MakeIdentity4x4(instancingData[index].World);
-	}
+	//AccelerationField accelerationField;
+	//accelerationField.acceleration = { 15.0f, 0.0f, 0.0f };
+	//accelerationField.area.min = { -1.0f, -1.0f, -1.0f };
+	//accelerationField.area.max = { 1.0f, 1.0f, 1.0f };
+	//
+	//Microsoft::WRL::ComPtr<ID3D12Resource> instanceWVPResource =
+	//	dxCommon->CreateBufferResource(sizeof(ParticleForGPU) * kNumInstanceMax);
+	//ParticleForGPU* instancingData = nullptr;
+	//instanceWVPResource->Map(0, nullptr, reinterpret_cast<void**>(&instancingData));
+	//
+	//for (uint32_t index = 0; index < numInstance; ++index) {
+	//	instancingData[index].WVP = MakeIdentity4x4(instancingData[index].WVP);
+	//	instancingData[index].World = MakeIdentity4x4(instancingData[index].World);
+	//}
 
 	//Serialize and make into binary
 //	ID3DBlob* signatureBlob = nullptr;
@@ -1139,12 +1181,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	//vertexResourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
 
 
-	//std::vector<Sprite*> sprites;
-	//for (uint32_t i = 0; i < 5; ++i) {
-	//	Sprite* sprite = new Sprite();
-	//	sprite->Initialize(spriteCommon, "Resources/uvChecker.png");
-	//	sprites.push_back(sprite);
-	//}
+	std::vector<Sprite*> sprites;
+	for (uint32_t i = 0; i < 5; ++i) {
+		Sprite* sprite = new Sprite();
+		sprite->Initialize(spriteCommon, "Resources/uvChecker.png");
+		sprites.push_back(sprite);
+	}
 
 	//-------------------Make model data *start*
 
@@ -1202,15 +1244,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	srvDesc6.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
 	srvDesc6.Texture2D.MipLevels = UINT(metadata6.mipLevels);*/
 
-	//instancing SRV
-	D3D12_SHADER_RESOURCE_VIEW_DESC instancingSrvDesc{};
-	instancingSrvDesc.Format = DXGI_FORMAT_UNKNOWN;
-	instancingSrvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-	instancingSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_BUFFER;
-	instancingSrvDesc.Buffer.FirstElement = 0;
-	instancingSrvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_NONE;
-	instancingSrvDesc.Buffer.NumElements = kNumInstanceMax;
-	instancingSrvDesc.Buffer.StructureByteStride = sizeof(ParticleForGPU);
+	////instancing SRV
+	//D3D12_SHADER_RESOURCE_VIEW_DESC instancingSrvDesc{};
+	//instancingSrvDesc.Format = DXGI_FORMAT_UNKNOWN;
+	//instancingSrvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+	//instancingSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_BUFFER;
+	//instancingSrvDesc.Buffer.FirstElement = 0;
+	//instancingSrvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_NONE;
+	//instancingSrvDesc.Buffer.NumElements = kNumInstanceMax;
+	//instancingSrvDesc.Buffer.StructureByteStride = sizeof(ParticleForGPU);
 	
 
 	//////Process screen Back Buffer to Front Buffer (Screen Swap)
@@ -1251,7 +1293,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	//g_fallbackTexture = textureSrvHandleGPU0;
 
-	int currentBlendMode = kBlendModeNormal;
+	//int currentBlendMode = kBlendModeNormal;
 	//float clearColor[] = { 0.1f, 0.25f, 0.5f, 1.0f };
 
 	
@@ -1261,23 +1303,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		{{ 1.0f, 1.0f, 1.0f}, { 0.0f, 0.0f, 0.0f }, {-2.0f, 0.0f, 5.0f}},
 	};
 
-	//const char* modelNames[] = { "plane.obj", "multiMesh.obj", "axis.obj", "multiMaterial.obj" , "Sphere.obj", "utah_teapot.obj", "bunny.obj", "suzanne.obj", "fence.obj"};
-	//const char* textureNames[] = { "uvChecker", "monsterball", "sample", "checkerboard", "grid", "fence", "particle" };
-
-	//D3D12_GPU_DESCRIPTOR_HANDLE textureHandles[7] = {
-	//	textureSrvHandleGPU0,
-	//	textureSrvHandleGPU1,
-	//	textureSrvHandleGPU2,
-	//	textureSrvHandleGPU3,
-	//	textureSrvHandleGPU4,
-	//	textureSrvHandleGPU5,
-	//	textureSrvHandleGPU6,
-	//};
 
 	const int kModelCount = 9;
 	
 	
-
 	dxCommon->ExecuteAndWait();
 	TextureManager::GetInstance()->ReleaseIntermediateResources();
 
@@ -1306,9 +1335,31 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 		//============================================================
 		
-
+		camera->SetRotate(cameraTransform.rotate);
+		camera->SetTranslate(cameraTransform.translate);
 		camera->Update();
-		
+		defaultEmitter.Update(kDeltaTime);
+		sparkEmitter.Update(kDeltaTime);
+		confettiEmitter.Update(kDeltaTime);
+
+
+
+		if (showModel2 && showModel2Particles) {
+			defaultEmitter.SetTransform(transformModel[1]);
+			sparkEmitter.SetTransform(transformModel[1]);
+			confettiEmitter.SetTransform(transformModel[1]);
+
+			// Optional: also apply ImGui scale to emitted particles
+			sparkEmitter.GetSettings().scale = transformModel[1].scale;
+			confettiEmitter.GetSettings().scale = transformModel[1].scale;
+			defaultEmitter.GetSettings().scale = transformModel[1].scale;
+
+			defaultEmitter.Update(kDeltaTime);
+			sparkEmitter.Update(kDeltaTime);
+			confettiEmitter.Update(kDeltaTime);
+		}
+		particleManager->Update();
+
 		////camera
 		//Matrix4x4 viewMatrix;
 		//Matrix4x4 cameraMatrix;
@@ -1517,7 +1568,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			ImGui::Begin("Sprite and Model Editor");
 			ImGui::Checkbox("Enable Sprite", &showSprite);
 			// --------- Sprite (visible when enabled) -------
-			if (showSprite && !sprites.empty()) {
+			if (showSprite /*&& !sprites.empty()*/) {
 
 				ImGui::Text("2D Sprite (applies to all)");
 				Vector4 color = sprites[0]->GetColor();
@@ -1529,7 +1580,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				Vector2 textureSize = sprites[0]->GetTextureSize();
 				bool isFlipX = sprites[0]->GetFlipX();
 				bool isFlipY = sprites[0]->GetFlipY();
+				
 
+				ImGui::Combo("Sprite Texture", &spriteTextureIndex, textureNames, IM_ARRAYSIZE(textureNames));
 				ImGui::ColorEdit4("Color", &color.x);
 				ImGui::DragFloat2("Size", &size.x, 1.0f, 1.0f, 1280.0f);
 				ImGui::SliderAngle("Rotation (Z)", &rotation);
@@ -1615,6 +1668,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			if (showModel2) {
 				ImGui::PushID(1);
 				ImGui::Text("Model 2");
+				ImGui::Checkbox("Show Model 2 Object", &showModel2Object);
+				ImGui::Checkbox("Show Particles", &showModel2Particles);
 				ImGui::Combo("Select Model", &selectModel[1], modelNames, IM_ARRAYSIZE(modelNames));
 				ImGui::Combo("Texture", &modelTexture[1][selectModel[1]], textureNames, IM_ARRAYSIZE(textureNames));
 				ImGui::ColorEdit4("Material Color", &materialSpriteData->color.x);
@@ -1624,19 +1679,19 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				ImGui::DragFloat3("Rotation", &transformModel[1].rotate.x, 0.03f, -10.0f, 10.0f);
 				ImGui::DragFloat3("Position", &transformModel[1].translate.x, 0.01f, -10.0f, 10.0f);
 				if (ImGui::Button("Reset Transform and Color")) {
-					for (uint32_t index = 0; index < kNumInstanceMax; ++index) {
+					//for (uint32_t index = 0; index < kNumInstanceMax; ++index) {
 						transformModel[1] = {
 							{1.0f, 1.0f, 1.0f},
 							{0.0f, 0.0f, 0.0f},
 							{-2.0f, 0.0f, 5.0f}
 						};
-
-						emitter.frequencyTime = 0.0f;
-						particles.splice(particles.end(), Emit(emitter, randomEngine, materialSpriteData->color));
-						materialSpriteData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
-
-						numInstance = 1;
-					}
+					
+						//emitter.frequencyTime = 0.0f;
+						//particles.splice(particles.end(), Emit(emitter, randomEngine, materialSpriteData->color));
+						//materialSpriteData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+						//
+						//numInstance = 1;
+					//}
 				}
 				
 				if (useEmitter) {
@@ -1658,26 +1713,26 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				
 				if (useInstancing && !useEmitter)
 				{
-					ImGui::InputInt("Instance Count", (int*)&numInstance, 1, 10);
-					if (numInstance < 0) numInstance = 0;
-					if (numInstance > (int)kNumInstanceMax) numInstance = kNumInstanceMax;
-					if (ImGui::Button("Reset Instancing")) {
-						numInstance = 10;
-						offset = { 0.2f, 0.3f, 0.0f };
-						
-						if (randomColor) {
-							std::uniform_real_distribution<float> colorDist(0.0f, 1.0f);
-							materialSpriteData->color = {
-								colorDist(randomEngine),
-								colorDist(randomEngine),
-								colorDist(randomEngine),
-								1.0f
-							};
-						}
-						else {
-							instancingData[numInstance].color = materialSpriteData->color;
-						}
-					}
+					//ImGui::InputInt("Instance Count", (int*)&numInstance, 1, 10);
+					//if (numInstance < 0) numInstance = 0;
+					//if (numInstance > (int)kNumInstanceMax) numInstance = kNumInstanceMax;
+					//if (ImGui::Button("Reset Instancing")) {
+					//	numInstance = 10;
+					//	offset = { 0.2f, 0.3f, 0.0f };
+					//	
+					//	if (randomColor) {
+					//		std::uniform_real_distribution<float> colorDist(0.0f, 1.0f);
+					//		materialSpriteData->color = {
+					//			colorDist(randomEngine),
+					//			colorDist(randomEngine),
+					//			colorDist(randomEngine),
+					//			1.0f
+					//		};
+					//	}
+					//	else {
+					//		instancingData[numInstance].color = materialSpriteData->color;
+					//	}
+					//}
 					ImGui::DragFloat3("Instance offset", &offset.x, 0.01f, -5.0f, 5.0f);
 				}
 				
@@ -1686,51 +1741,51 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					static int desiredCount = 10;
 					ImGui::InputInt("Particle Count", &desiredCount, 1, 10);
 					if (desiredCount < 0) desiredCount = 0;
-					if (desiredCount > (int)kNumInstanceMax) desiredCount = (int)kNumInstanceMax;
+					//if (desiredCount > (int)kNumInstanceMax) desiredCount = (int)kNumInstanceMax;
 
-					int current = (int)particles.size();
+					//int current = (int)particles.size();
 
-					if (current < desiredCount) {
-						Emitter temp = emitter;
-						temp.count = desiredCount - current;
-						particles.splice(particles.end(), Emit(temp, randomEngine, materialSpriteData->color));
-					}
-					else if (current > desiredCount) {
-						int toRemove = current - desiredCount;
-						for (int i = 0; i < toRemove; ++i) {
-							if (!particles.empty()) {
-								particles.pop_front(); // or pop_back
-							}
-						}
-					}
+					//if (current < desiredCount) {
+					//	Emitter temp = emitter;
+					//	temp.count = desiredCount - current;
+					//	particles.splice(particles.end(), Emit(temp, randomEngine, materialSpriteData->color));
+					//}
+					//else if (current > desiredCount) {
+					//	int toRemove = current - desiredCount;
+					//	for (int i = 0; i < toRemove; ++i) {
+					//		if (!particles.empty()) {
+					//			particles.pop_front(); // or pop_back
+					//		}
+					//	}
+					//}
 					ImGui::DragFloat("Particle LifeTIme", &particleLifeTime, 0.01f, 0.05f, 20.0f);
 
-					if (ImGui::Button("Reset Particles")) {	///add particles and erase particles that have exceeded their lifespan
-						desiredCount = 10;
-						//drawCount = 0;
-						particles.clear();
-						particleLifeTime = 2.0f;
-						particles.splice(particles.end(), Emit(emitter, randomEngine, materialSpriteData->color));
-					}
-					if (ImGui::Button("Clear Particles")) {
-						particles.clear();
-						desiredCount = 0;
-					}
+					//if (ImGui::Button("Reset Particles")) {	///add particles and erase particles that have exceeded their lifespan
+					//	desiredCount = 10;
+					//	//drawCount = 0;
+					//	particles.clear();
+					//	particleLifeTime = 2.0f;
+					//	particles.splice(particles.end(), Emit(emitter, randomEngine, materialSpriteData->color));
+					//}
+					//if (ImGui::Button("Clear Particles")) {
+					//	particles.clear();
+					//	desiredCount = 0;
+					//}
 					
-					ImGui::InputInt("Emit Count", (int*)&emitter.count);
-					if (emitter.count < 0) emitter.count = 0;
-					if (emitter.count > (int)kNumInstanceMax) emitter.count = kNumInstanceMax;
-					if (ImGui::Button("Emit Once (Current Emit Count)")) {
-						particles.splice(particles.end(), Emit(emitter, randomEngine, materialSpriteData->color));
-					}
-					if (ImGui::Button("Reset Emit Count")) {
-						emitter.count = 3;
-					}
-					if (ImGui::Button("Clear Emit")) {
-						emitter.count = 0;
-					}
-					ImGui::DragFloat("Frequency", &emitter.frequency, 0.01f, 0.05f, 5.0f);
-					ImGui::DragFloat3("Emitter Position", &emitter.transform.translate.x, 0.01f);
+					//ImGui::InputInt("Emit Count", (int*)&emitter.count);
+					//if (emitter.count < 0) emitter.count = 0;
+					//if (emitter.count > (int)kNumInstanceMax) emitter.count = kNumInstanceMax;
+					//if (ImGui::Button("Emit Once (Current Emit Count)")) {
+					//	defaultEmitter.Emit();
+					//}
+					//if (ImGui::Button("Reset Emit Count")) {
+					//	emitter.count = 3;
+					//}
+					//if (ImGui::Button("Clear Emit")) {
+					//	emitter.count = 0;
+					//}
+					//ImGui::DragFloat("Frequency", &emitter.frequency, 0.01f, 0.05f, 5.0f);
+					//ImGui::DragFloat3("Emitter Position", &emitter.transform.translate.x, 0.01f);
 					
 				}
 				
@@ -1769,9 +1824,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			ImGui::Begin("Blend Settings");
 			ImGui::ColorEdit4("Background Color", dxCommon->clearColor);
 			const char* blendModeNames[] = { "None", "Normal", "Add", "Subtract", "Multiply", "Screen"};
-			ImGui::Combo("Blend Mode", &currentBlendMode , blendModeNames, IM_ARRAYSIZE(blendModeNames));
+			ImGui::Combo("Blend Mode", &dxCommon->currentBlendMode , blendModeNames, IM_ARRAYSIZE(blendModeNames));
 			if (ImGui::Button("Reset Blend Mode")) {
-				currentBlendMode = kBlendModeNormal;
+				dxCommon->currentBlendMode = kBlendModeNormal;
 				dxCommon->clearColor[0] = 0.1f;
 				dxCommon->clearColor[1] = 0.25f;
 				dxCommon->clearColor[2] = 0.5f;
@@ -1779,8 +1834,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			}
 
 			//satety clamp
-			if (currentBlendMode < 0) currentBlendMode = 0;
-			if (currentBlendMode >= kCountOfBlendMode) currentBlendMode = kCountOfBlendMode - 1;
+			if (dxCommon->currentBlendMode < 0) dxCommon->currentBlendMode = 0;
+			if (dxCommon->currentBlendMode >= kCountOfBlendMode) dxCommon->currentBlendMode = kCountOfBlendMode - 1;
 			
 			ImGui::End();
 
@@ -1800,8 +1855,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 			assert(dxCommon->rootSignature);
 			assert(dxCommon->particleRootSignature);
-			assert(dxCommon->graphicsPipelineStates[currentBlendMode]);
-			assert(dxCommon->particlePipelineStates[currentBlendMode]);
+			//assert(dxCommon->graphicsPipelineStates[currentBlendMode]);
+			//assert(dxCommon->particlePipelineStates[currentBlendMode]);
 
 
 			// ---- safety clamps (put this once, before the if(showModel1) / if(showModel2) )
@@ -1816,31 +1871,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			modelTexture[0][selectModel[0]] = Clamp(modelTexture[0][selectModel[0]], 0, numTextures - 1);
 			modelTexture[1][selectModel[1]] = Clamp(modelTexture[1][selectModel[1]], 0, numTextures - 1);
 
-
-			//// 2. ModelData
-			///////////////////if (showModel1) {
-			///////////////////	cmd->SetGraphicsRootSignature(dxCommon->rootSignature.Get());
-			///////////////////	cmd->SetPipelineState(dxCommon->graphicsPipelineStates[currentBlendMode].Get());
-			///////////////////
-			///////////////////	cmd->SetGraphicsRootConstantBufferView(1, sprite->GetMaterialResource()->GetGPUVirtualAddress());
-			///////////////////	cmd->SetGraphicsRootConstantBufferView(3, materialResourceLight->GetGPUVirtualAddress());
-			///////////////////	
-			///////////////////	object3dCommon->CommonDrawSettings();
-			///////////////////
-			///////////////////	int idx = selectModel[0];
-			///////////////////	if (modelData[idx].vertices.size() > 0 && modelVertexResources[idx]) {
-			///////////////////		cmd->SetGraphicsRootConstantBufferView(0, modelWVPResource[0]->GetGPUVirtualAddress());
-			///////////////////		cmd->SetGraphicsRootDescriptorTable(2, textureHandles[modelTexture[0][idx]]);
-			///////////////////		cmd->IASetVertexBuffers(0, 1, &modelVertexBufferViews[idx]);
-			///////////////////		cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-			///////////////////		cmd->DrawInstanced(UINT(modelData[idx].vertices.size()), 1, 0, 0);
-			///////////////////	}
-			///////////////////}
-
 			
 
 			if (showModel1) {
 				objects[0]->SetModel(modelFiles[selectModel[0]]);
+				objects[0]->SetTexture(textureFiles[modelTexture[0][selectModel[0]]]);
 				objects[0]->SetScale(transformModel[0].scale);
 				objects[0]->SetRotate(transformModel[0].rotate);
 				objects[0]->SetTranslate(transformModel[0].translate);
@@ -1859,6 +1894,26 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			///	modelTexture[1][selectModel[1]]).c_str());
 			///
 			if (showModel2 /*&& drawCount > 0*/) {
+
+				if (showModel2Object) {
+					objects[1]->SetModel(modelFiles[selectModel[1]]);
+					objects[1]->SetTexture(textureFiles[modelTexture[1][selectModel[1]]]);
+					objects[1]->SetScale(transformModel[1].scale);
+					objects[1]->SetRotate(transformModel[1].rotate);
+					objects[1]->SetTranslate(transformModel[1].translate);
+					objects[1]->SetCameraTransform(cameraTransform);
+
+					objects[1]->Update();
+					object3dCommon->CommonDrawSettings();
+					objects[1]->Draw();
+				}
+
+				if (showModel2Particles) {
+					particleManager->SetTexture("default", textureFiles[modelTexture[1][selectModel[1]]]);
+					particleManager->Draw();
+				}
+
+
 				//Particle root : [0] = VS structured buffer, [1] = PS material, [2] = PS texture
 				//cmd->SetGraphicsRootSignature(dxCommon->particleRootSignature.Get());
 				//cmd->SetPipelineState(dxCommon->particlePipelineStates[currentBlendMode].Get());
@@ -1866,16 +1921,16 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				//cmd->SetGraphicsRootDescriptorTable(0, instancingSrvHandleGPU);
 				//cmd->SetGraphicsRootConstantBufferView(1, sprite->GetMaterialResource()->GetGPUVirtualAddress());
 			
-				objects[1]->SetModel(modelFiles[selectModel[1]]);
-				objects[1]->SetScale(transformModel[1].scale);
-				objects[1]->SetRotate(transformModel[1].rotate);
-				objects[1]->SetTranslate(transformModel[1].translate);
-
-				objects[1]->SetCameraTransform(cameraTransform);
-
-				objects[1]->Update();
-				object3dCommon->CommonDrawSettings();
-				objects[1]->Draw();
+				//objects[1]->SetModel(modelFiles[selectModel[1]]);
+				//objects[1]->SetScale(transformModel[1].scale);
+				//objects[1]->SetRotate(transformModel[1].rotate);
+				//objects[1]->SetTranslate(transformModel[1].translate);
+				//
+				//objects[1]->SetCameraTransform(cameraTransform);
+				//
+				//objects[1]->Update();
+				//object3dCommon->CommonDrawSettings();
+				//objects[1]->Draw();
 			
 				//int idx = selectModel[1];
 				//if (modelData[idx].vertices.size() > 0 && modelVertexResources[idx]) {
@@ -1888,10 +1943,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			// Switch back to Object3d for sprite
 
 
-			cmd->SetGraphicsRootSignature(dxCommon->rootSignature.Get());
-			cmd->SetPipelineState(dxCommon->graphicsPipelineStates[currentBlendMode].Get());
-			cmd->SetGraphicsRootConstantBufferView(1, sprite->GetMaterialResource()->GetGPUVirtualAddress());
-			cmd->SetGraphicsRootConstantBufferView(3, materialResourceLight->GetGPUVirtualAddress());
+			//cmd->SetGraphicsRootSignature(dxCommon->rootSignature.Get());
+			//cmd->SetPipelineState(dxCommon->graphicsPipelineStates[currentBlendMode].Get());
+			//cmd->SetGraphicsRootConstantBufferView(1, sprite->GetMaterialResource()->GetGPUVirtualAddress());
+			//cmd->SetGraphicsRootConstantBufferView(3, materialResourceLight->GetGPUVirtualAddress());
 
 			//// 3. Draw Sprite - Orthographic (2D overlay)
 			if (showSprite) {
@@ -1903,8 +1958,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				//cmd->DrawInstanced(6, 1, 0, 0);
 				
 				for (uint32_t i = 0; i < 5; ++i) {
+					sprites[i]->SetTexture(textureFiles[spriteTextureIndex]);
 					sprites[i]->Update();
-					//sprites[i]->SetTexture(textureHandles[0]);
 					spriteCommon->CommonDrawSettings();
 					sprites[i]->Draw();
 				}
@@ -1971,19 +2026,19 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	materialResourceSprite.Reset();
 	materialResourceLight.Reset();
 
-	intermediateResource0.Reset();
-	intermediateResource1.Reset();
-	intermediateResource2.Reset();
-	intermediateResource3.Reset();
-	intermediateResource4.Reset();
-	intermediateResource5.Reset();
-
-	textureResource0.Reset();
-	textureResource1.Reset();
-	textureResource2.Reset();
-	textureResource3.Reset();
-	textureResource4.Reset();
-	textureResource5.Reset();
+	//intermediateResource0.Reset();
+	//intermediateResource1.Reset();
+	//intermediateResource2.Reset();
+	//intermediateResource3.Reset();
+	//intermediateResource4.Reset();
+	//intermediateResource5.Reset();
+	//
+	//textureResource0.Reset();
+	//textureResource1.Reset();
+	//textureResource2.Reset();
+	//textureResource3.Reset();
+	//textureResource4.Reset();
+	//textureResource5.Reset();
 
 	dxCommon->rootSignature.Reset();
 	dxCommon->particleRootSignature.Reset();
@@ -2025,6 +2080,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 #endif
 	delete srvManager;
 	delete camera;
+	delete particleManager;
 	delete object3dCommon;
 	delete sprite;
 	delete spriteCommon;

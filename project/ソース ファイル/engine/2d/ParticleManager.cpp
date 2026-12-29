@@ -1,6 +1,4 @@
 #include "ヘッダー ファイル/engine/2d/ParticleManager.h"
-#include <random>
-
 
 void ParticleManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager)
 {
@@ -11,7 +9,10 @@ void ParticleManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager
 
 	// random engine
 	std::random_device seedGenerator;
-	std::mt19937 randomEngine(seedGenerator());
+	randomEngine.seed(seedGenerator());
+	accelerationField.acceleration = { 15.0f, 0.0f, 0.0f };
+	accelerationField.area.min = { -1.0f, -1.0f, -1.0f };
+	accelerationField.area.max = { 1.0f, 1.0f, 1.0f };
 
 	// pipeline 
 	// Vertex Data (Initialization) 
@@ -22,8 +23,9 @@ void ParticleManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager
 	CreatePipeline();
 	CreateVertexResource();
 	InitializeVertexData();
-	VertexBufferView();
-	WriteVertexDataToVertexResource();
+	CreateMaterialResource();
+	//VertexBufferView();
+	//WriteVertexDataToVertexResource();
 }
 
 void ParticleManager::Update()
@@ -51,7 +53,6 @@ void ParticleManager::Update()
 	backToFrontMatrix.m[2][0] = viewMatrix.m[0][2];
 	backToFrontMatrix.m[2][1] = viewMatrix.m[1][2];
 	backToFrontMatrix.m[2][2] = viewMatrix.m[2][2];
-	 
 	
 	// Process all particle groups
 	for (auto& [name, group] : particleGroups) {
@@ -120,15 +121,30 @@ void ParticleManager::Update()
 
 void ParticleManager::Draw()
 {
+	ID3D12GraphicsCommandList* cmd = dxCommon->GetCommandList();
 	//Command: Set root signature
+	cmd->SetGraphicsRootSignature(dxCommon->particleRootSignature.Get());
 	//Common: Set PSO(Pipeline State Object)
+	cmd->SetPipelineState(dxCommon->particlePipelineStates[dxCommon->currentBlendMode].Get());
 	//Command: Set primitive topology(drawing shape)
+	cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 	//Command: Set VBV (Vertext Buffer View)
+	cmd->IASetVertexBuffers(0, 1, &vertexBufferView);
+	
 	//Process all particle groups
+	for (auto& [name, group] : particleGroups) {
+		if (group.numInstance == 0) {
+			continue;
+		}
 
 	//Command: Set the Descriptor Table for the Texture's SRV
+		cmd->SetGraphicsRootDescriptorTable(0, srvManager->GetGPUDescriptorHandle(group.instancingSrvIndex));
+		cmd->SetGraphicsRootConstantBufferView(1, materialResource_->GetGPUVirtualAddress());
 	//Command: Set the Descriptor Table for the SRV of the instancing Data
+		cmd->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(group.textureFilePath));
 	//Command: DrawCall(instancingDrawing)
+		cmd->DrawInstanced(6, group.numInstance, 0, 0);
+	}
 }
 
 void ParticleManager::CreateParticleGroup(const std::string name, const std::string textureFilePath)
@@ -168,35 +184,48 @@ void ParticleManager::CreateParticleGroup(const std::string name, const std::str
 	);
 }		
 
-void ParticleManager::Emit(const std::string name, const Vector3& position, uint32_t count)
+void ParticleManager::Emit(const std::string name, const Vector3& position, uint32_t count, const ParticleEmitterSettings& settings)
 {
 	assert(particleGroups.contains(name));
 	ParticleGroup& group = particleGroups[name];
 
-	std::uniform_real_distribution<float> distPos(-1.0f, 1.0f);
-	std::uniform_real_distribution<float> distVel(-1.0f, 1.0f);
+	std::uniform_real_distribution<float> distPosX(settings.spawnRangeMin.x, settings.spawnRangeMax.x);
+	std::uniform_real_distribution<float> distPosY(settings.spawnRangeMin.y, settings.spawnRangeMax.y);
+	std::uniform_real_distribution<float> distPosZ(settings.spawnRangeMin.z, settings.spawnRangeMax.z);
+
+	std::uniform_real_distribution<float> distVelX(settings.velocityMin.x, settings.velocityMax.x);
+	std::uniform_real_distribution<float> distVelY(settings.velocityMin.y, settings.velocityMax.y);
+	std::uniform_real_distribution<float> distVelZ(settings.velocityMin.z, settings.velocityMax.z);
+
 	std::uniform_real_distribution<float> distColor(0.0f, 1.0f);
-	std::uniform_real_distribution<float> distTime(1.0f, 3.0f);
+	std::uniform_real_distribution<float> distTime(settings.lifeTimeMin, settings.lifeTimeMax);
 
 	for (uint32_t i = 0; i < count; ++i) {
 		Particle particle{};
-		particle.transform.scale = { 1.0f, 1.0f, 1.0f };
+		particle.transform.scale = settings.scale;
 		particle.transform.rotate = { 0.0f, 0.0f, 0.0f };
 		particle.transform.translate = {
-			position.x + distPos(randomEngine),
-			position.y + distPos(randomEngine),
-			position.z + distPos(randomEngine)
+			position.x + distPosX(randomEngine),
+			position.y + distPosY(randomEngine),
+			position.z + distPosZ(randomEngine)
 		};
 		particle.velocity = {
-			distVel(randomEngine),
-			distVel(randomEngine),
-			distVel(randomEngine)
+			distVelX(randomEngine),
+			distVelY(randomEngine),
+			distVelZ(randomEngine)
 		};
-		particle.color = {
+		if (settings.randomColor) {
+			particle.color = {
 			distColor(randomEngine),
 			distColor(randomEngine),
 			distColor(randomEngine)
-		};
+
+			};
+		}
+		else {
+			particle.color = settings.color;
+		}
+		
 		particle.lifeTime = distTime(randomEngine);
 		particle.currentTime = 0.0f;
 
@@ -375,19 +404,36 @@ void ParticleManager::CreateVertexResource()
 	vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData));
 }
 
-void ParticleManager::VertexBufferView()
+void ParticleManager::CreateMaterialResource()
 {
-	D3D12_VERTEX_BUFFER_VIEW VertexBufferView{};
-	VertexBufferView.BufferLocation = VertexResource->GetGPUVirtualAddress();
-	VertexBufferView.SizeInBytes = UINT(sizeof(VertexData) * modelDataInstance.vertices.size());
-	VertexBufferView.StrideInBytes = sizeof(VertexData);
+	materialResource_ = dxCommon->CreateBufferResource(sizeof(Material));
+	materialResource_->SetName(L"materialResourceParticle");
+	materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData));
+
+	materialData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+	materialData->enableLighting = 0;	// 0 for particles
+
+	//// uvTransform
+	//materialData->uvTransform = {
+	//	1.0f, 1.0f, 1.0f,
+	//	0.0f, 1.0f, 0.0f,
+	//	0.0f, 0.0f, 1.0f
+	//};
 }
 
-void ParticleManager::WriteVertexDataToVertexResource()
-{
-	VertexData* mapped = nullptr;
-	VertexResource->Map(0, nullptr, reinterpret_cast<void**>(&mapped));
-	std::memcpy(mapped, modelDataInstance.vertices.data(),
-		sizeof(VertexData) * modelDataInstance.vertices.size());
-	VertexResource->Unmap(0, nullptr);
-}
+//void ParticleManager::VertexBufferView()
+//{
+//	D3D12_VERTEX_BUFFER_VIEW VertexBufferView{};
+//	VertexBufferView.BufferLocation = VertexResource->GetGPUVirtualAddress();
+//	VertexBufferView.SizeInBytes = UINT(sizeof(VertexData) * modelDataInstance.vertices.size());
+//	VertexBufferView.StrideInBytes = sizeof(VertexData);
+//}
+//
+//void ParticleManager::WriteVertexDataToVertexResource()
+//{
+//	VertexData* mapped = nullptr;
+//	VertexResource->Map(0, nullptr, reinterpret_cast<void**>(&mapped));
+//	std::memcpy(mapped, modelDataInstance.vertices.data(),
+//		sizeof(VertexData) * modelDataInstance.vertices.size());
+//	VertexResource->Unmap(0, nullptr);
+//}

@@ -135,7 +135,14 @@ void Model::Initialize(ModelCommon* modelCommon, const std::string& directoryPat
 	assert(modelCommon);
 	this->modelCommon = modelCommon;
 
-	modelData = LoadObjFile("Resources", filename);
+	if (filename == "sphere.obj") {
+		SphereMesh sphere = DrawSphere(16, 1.0f);
+		modelData.vertices = std::move(sphere.vertices);
+		modelData.material.textureFilePath = "Resources/uvChecker.png";
+	}
+	else {
+		modelData = LoadObjFile(directoryPath, filename);
+	}
 	assert(!modelData.vertices.empty());
 	
 	VertexResource();
@@ -170,14 +177,26 @@ void Model::Draw()
 
 	extern D3D12_GPU_DESCRIPTOR_HANDLE g_fallbackTexture;
 	D3D12_GPU_DESCRIPTOR_HANDLE texHandle = g_fallbackTexture;
+	
+	//if (!modelData.material.textureFilePath.empty()) {
+	//	texHandle = TextureManager::GetInstance()->GetSrvHandleGPU(modelData.material.textureFilePath);
+	//}
 
-	if (!modelData.material.textureFilePath.empty()) {
-		texHandle = TextureManager::GetInstance()->GetSrvHandleGPU(modelData.material.textureFilePath);
+	std::string activeTexture = overrideTextureFilePath_.empty()
+		? modelData.material.textureFilePath
+		: overrideTextureFilePath_;
+	if (!activeTexture.empty()) {
+		texHandle = TextureManager::GetInstance()->GetSrvHandleGPU(activeTexture);
 	}
 	
 	cmd->SetGraphicsRootDescriptorTable(2, texHandle);
 
 	cmd->DrawInstanced(static_cast<UINT>(modelData.vertices.size()), 1, 0, 0);
+}
+
+void Model::SetTexture(const std::string& textureFilePath)
+{
+	overrideTextureFilePath_ = textureFilePath;
 }
 
 void Model::VertexResource()

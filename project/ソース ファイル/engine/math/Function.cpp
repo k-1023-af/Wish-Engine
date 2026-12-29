@@ -346,6 +346,88 @@ Vector4 Transform(const Vector4& v, const Matrix4x4& m) {
 	return result;
 }
 
+SphereMesh DrawSphere(const uint32_t subdivision, float radius) {
+	SphereMesh mesh;
+	float pi = 3.14f;
+
+	const uint32_t kSubdivision = subdivision;  ////
+	const float kLatEvery = pi / float(kSubdivision); /////
+	const float kLonEvery = (2.0f * pi) / float(kSubdivision); /////
+
+	mesh.vertices.reserve(kSubdivision * kSubdivision * 6);
+
+	for (uint32_t latIndex = 0; latIndex < kSubdivision; ++latIndex) {
+		float lat = -pi / 2.0f + kLatEvery * latIndex;
+		float latNext = lat + kLatEvery;
+
+		for (uint32_t lonIndex = 0; lonIndex < kSubdivision; ++lonIndex) {
+			uint32_t startIndex = (latIndex * kSubdivision + lonIndex) * 6;
+
+			float lon = lonIndex * kLonEvery;
+			float lonNext = lon + kLonEvery;
+
+			float u = (float)lonIndex / (float)kSubdivision;
+			float v = 1.0f - (float)latIndex / (float)kSubdivision;
+			float vNext = 1.0f - (float)(latIndex + 1) / (float)kSubdivision;
+			float uNext = (float)(lonIndex + 1) / (float)kSubdivision;
+
+			VertexData vertexData[6] = {}; //a,b,c, c,b,d
+			vertexData[0].position.x = radius * cos(lat) * cosf(lon);
+			vertexData[0].position.y = radius * sin(lat);
+			vertexData[0].position.z = radius * cos(lat) * sin(lon);
+			vertexData[0].position.w = 1.0f;
+			vertexData[0].texcoord = { u, v }; //a
+			vertexData[0].normal = { vertexData[0].position.x, vertexData[0].position.y, vertexData[0].position.z };
+
+			vertexData[1].position.x = radius * cos(latNext) * cosf(lon);
+			vertexData[1].position.y = radius * sin(latNext);
+			vertexData[1].position.z = radius * cos(latNext) * sin(lon);
+			vertexData[1].position.w = 1.0f;
+			vertexData[1].texcoord = { u, vNext };  //b
+			vertexData[1].normal = { vertexData[1].position.x, vertexData[1].position.y, vertexData[1].position.z };
+
+			vertexData[2].position.x = radius * cos(lat) * cosf(lonNext);
+			vertexData[2].position.y = radius * sin(lat);
+			vertexData[2].position.z = radius * cos(lat) * sin(lonNext);
+			vertexData[2].position.w = 1.0f;
+			vertexData[2].texcoord = { uNext, v }; //c
+			vertexData[2].normal = { vertexData[2].position.x, vertexData[2].position.y, vertexData[2].position.z };
+
+			vertexData[3].position = vertexData[2].position;
+			vertexData[3].texcoord = vertexData[2].texcoord;
+			vertexData[3].normal = { vertexData[3].position.x, vertexData[3].position.y, vertexData[3].position.z };
+
+			vertexData[4].position = vertexData[1].position;
+			vertexData[4].texcoord = vertexData[1].texcoord;
+			vertexData[4].normal = { vertexData[4].position.x, vertexData[4].position.y, vertexData[4].position.z };
+
+			vertexData[5].position.x = radius * cos(latNext) * cosf(lonNext);
+			vertexData[5].position.y = radius * sin(latNext);
+			vertexData[5].position.z = radius * cos(latNext) * sin(lonNext);
+			vertexData[5].position.w = 1.0f;
+			vertexData[5].texcoord = { uNext, vNext }; //d
+			vertexData[5].normal = { vertexData[5].position.x, vertexData[5].position.y, vertexData[5].position.z };
+
+			//vertices
+			for (int i = 0; i < 6; ++i) {
+				mesh.vertices.push_back(vertexData[i]);
+			}
+			// Normalize 
+			for (auto& v : mesh.vertices) {
+				float length = sqrtf(v.normal.x * v.normal.x +
+					v.normal.y * v.normal.y +
+					v.normal.z * v.normal.z);
+				if (length > 0.0f) {
+					v.normal.x /= length;
+					v.normal.y /= length;
+					v.normal.z /= length;
+				}
+			}
+		}
+	}
+	return mesh;
+}
+
 bool IsCollision(const AABB& aabb, const Vector3& point) {
 	return	(point.x >= aabb.min.x && point.x <= aabb.max.x) &&
 			(point.y >= aabb.min.y && point.y <= aabb.max.y) &&

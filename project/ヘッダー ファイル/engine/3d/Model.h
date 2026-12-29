@@ -15,11 +15,6 @@ public:
 		std::string textureFilePath;
 		uint32_t textureIndex = 0;
 	};
-	struct VertexData {
-		Vector4 position;
-		Vector2 texcoord;
-		Vector3 normal;
-	};
 	struct ModelData {
 		std::vector<VertexData> vertices;
 		MaterialData material;
@@ -46,6 +41,7 @@ public:
 	void SetScale(const Vector3& scale) { this->wt.scale = scale; }
 	void SetRotate(const Vector3& rotate) { this->wt.rotate = rotate; }
 	void SetTranslate(const Vector3& translate) { this->wt.translate = translate; }
+	void SetTexture(const std::string& textureFilePath);
 
 	//===============================================================================
 	//	Getter
@@ -60,6 +56,8 @@ private:
 	ModelData modelData;
 	Material* materialData = nullptr;
 	WorldTransform wt = {};
+
+	std::string overrideTextureFilePath_;
 
 	void VertexResource();
 	void MaterialResource();

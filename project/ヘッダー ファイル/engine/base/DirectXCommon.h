@@ -65,7 +65,9 @@ public:
 
 	D3D12_BLEND_DESC CreateBlendDesc(int mode);
 
-	// Initialization functions for each component
+	//===========================================================================================================
+	// Initialization for each component
+	//===========================================================================================================
 	void Device();
 	void Command();
 	void SwapChain();
@@ -79,14 +81,18 @@ public:
 
 	void ExecuteAndWait();
 
+	//===========================================================================================================
 	// Getters
+	//===========================================================================================================
 	ID3D12Device* GetDevice() { return device.Get(); }
 	ID3D12GraphicsCommandList* GetCommandList() { return commandList.Get(); }
 	ID3D12CommandQueue* GetCommandQueue() { return commandQueue.Get(); }
 	IDXGISwapChain4* GetSwapChain() { return swapChain.Get(); }
 	size_t GetSwapChainResourcesNum() const { return swapChainResources.size(); } // number of elements
 	
+	//===========================================================================================================
 	// Utility
+	//===========================================================================================================
 	ComPtr<IDxcBlob> CompileShader(
 		const std::wstring& filePath, const wchar_t* profile);
 	ComPtr<ID3D12Resource> CreateBufferResource(size_t sizeInBytes);
@@ -97,7 +103,9 @@ public:
 	float clearColor[4] = { 0.1f, 0.25f, 0.5f, 1.0f };
 	int currentBlendMode = kBlendModeNormal;
 
-	// Pipeline objects - PreDraw needs them
+	//===========================================================================================================
+	// Pipeline objects for PreDraw
+	//===========================================================================================================
 	ComPtr<ID3D12RootSignature> rootSignature;
 	ComPtr<ID3D12PipelineState> graphicsPipelineStates[kCountOfBlendMode];
 

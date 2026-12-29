@@ -74,6 +74,13 @@ void Object3d::SetModel(const std::string& filePath)
 	model = ModelManager::GetInstance()->FindModel(filePath);
 }
 
+void Object3d::SetTexture(const std::string& textureFilePath)
+{
+	if (model) {
+		model->SetTexture(textureFilePath);
+	}
+}
+
 void Object3d::TransformationMatrixResource()
 {
 	////transform 
