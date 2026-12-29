@@ -6,6 +6,8 @@
 
 class Function {};
 
+
+
 struct Vector2 {
 	float x, y;
 };
@@ -151,5 +153,6 @@ Matrix4x4 Inverse(Matrix4x4 m);
 Matrix4x4 MakeBillboardWorld(const Vector3& scale, const Vector3& rotate, const Vector3& translate, const Matrix4x4& billboard, bool useBillboard);
 Vector4 Transform(const Vector4& v, const Matrix4x4& m);
 
+SphereMesh DrawSphere(const uint32_t subdivision, float radius);
 
 bool IsCollision(const AABB& aabb, const Vector3& point);
