@@ -42,6 +42,7 @@ public:
 	void SetRotate(const Vector3& rotate) { this->wt.rotate = rotate; }
 	void SetTranslate(const Vector3& translate) { this->wt.translate = translate; }
 	void SetTexture(const std::string& textureFilePath);
+	void SetColor(const Vector4& color);
 
 	//===============================================================================
 	//	Getter
@@ -50,6 +51,7 @@ public:
 	const Vector3& GetScale() const { return wt.scale; }
 	const Vector3& GetRotate() const { return wt.rotate; }
 	const Vector3& GetTranslate() const { return wt.translate; }
+	const Vector4& GetColor() { return materialData->color; }
 
 private:
 	ModelCommon* modelCommon = nullptr;

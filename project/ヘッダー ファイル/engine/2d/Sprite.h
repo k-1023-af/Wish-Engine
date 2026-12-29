@@ -44,9 +44,6 @@ public:
 	void SetTextureSize(const Vector2& textureSize) { this->textureSize_ = textureSize; }
 	void SetTransform(const WorldTransform& t) { transform_ = t; }
 	void SetColor(const Vector4& color) { materialData->color = color; }
-	//void SetTexture(D3D12_GPU_DESCRIPTOR_HANDLE srvHandle) {
-	//	textureSrvHandle_ = srvHandle;
-	//}
 	void SetTexture(const std::string& textureFilePath) { textureFilePath_ = textureFilePath; }
 	void SetFlipX(const bool& isFlipX) { this->isFlipX_ = isFlipX; }
 	void SetFlipY(const bool& isFlipY) { this->isFlipY_ = isFlipY; }

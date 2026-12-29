@@ -432,18 +432,6 @@ void DirectXCommon::Fence() {
 	//Fence signal
 	fenceEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
 	assert(fenceEvent);
-	
-	//hr = commandList->Close();
-	//assert(SUCCEEDED(hr));
-	//
-	//fenceValue++;
-	//
-	////Fence value for GPU
-	//if (fence->GetCompletedValue() < fenceValue) {
-	//	fence->SetEventOnCompletion(fenceValue, fenceEvent);
-	//
-	//	WaitForSingleObject(fenceEvent, INFINITE);
-	//}
 }
 
 void DirectXCommon::ViewportScissor() {

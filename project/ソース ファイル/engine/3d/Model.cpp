@@ -199,6 +199,13 @@ void Model::SetTexture(const std::string& textureFilePath)
 	overrideTextureFilePath_ = textureFilePath;
 }
 
+void Model::SetColor(const Vector4& color)
+{
+	if (materialData) {
+		materialData->color = color;
+	}
+}
+
 void Model::VertexResource()
 {
 	size_t vertexCount = modelData.vertices.size();

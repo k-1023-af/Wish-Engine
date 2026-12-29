@@ -57,7 +57,12 @@ public:
 	//==============================================================================================
 	
 	void SetParticleEmitterSettings(const ParticleEmitterSettings& settings) { settings_ = settings; }
-	void SetTexture(const std::string& groupName, const std::string& texturePath) { groupName_ = groupName; texturePath_ = texturePath; }
+	void SetTexture(const std::string& groupName, const std::string& texturePath) {
+		auto it = particleGroups.find(groupName);
+		if (it != particleGroups.end()) {
+			it->second.textureFilePath = texturePath;
+		}
+	}
 	void SetCamera(Camera* camera) { this->camera = camera; }
 	void SetAccelerationField(const AccelerationField& field) { accelerationField = field; }
 
@@ -67,6 +72,13 @@ public:
 
 	ParticleEmitterSettings& GetSettings() { return settings_; }
 	const ParticleEmitterSettings& GetSettings() const { return settings_; }
+	uint32_t GetParticleCount(const std::string& groupName) const {
+		auto it = particleGroups.find(groupName);
+		if (it != particleGroups.end()) {
+			return it->second.numInstance;
+		}
+		return 0;
+	}
 
 private:
 	DirectXCommon* dxCommon;

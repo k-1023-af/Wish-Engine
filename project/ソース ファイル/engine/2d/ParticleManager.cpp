@@ -105,18 +105,6 @@ void ParticleManager::Update()
 			++it;
 		}
 	}
-
-	// remove from the group if they have reached the end of their lifespan
-	// calculate (accelerate) the field's influence
-	// movement processing (add velocity to coordinate)
-	// add elapsed time
-	// calculate world matrix
-	// composite world view projection matrix
-	// write one instancing data entry
-
-
-	//process all particles within all particle groups using nested for loops
-
 }
 
 void ParticleManager::Draw()
@@ -421,19 +409,3 @@ void ParticleManager::CreateMaterialResource()
 	//};
 }
 
-//void ParticleManager::VertexBufferView()
-//{
-//	D3D12_VERTEX_BUFFER_VIEW VertexBufferView{};
-//	VertexBufferView.BufferLocation = VertexResource->GetGPUVirtualAddress();
-//	VertexBufferView.SizeInBytes = UINT(sizeof(VertexData) * modelDataInstance.vertices.size());
-//	VertexBufferView.StrideInBytes = sizeof(VertexData);
-//}
-//
-//void ParticleManager::WriteVertexDataToVertexResource()
-//{
-//	VertexData* mapped = nullptr;
-//	VertexResource->Map(0, nullptr, reinterpret_cast<void**>(&mapped));
-//	std::memcpy(mapped, modelDataInstance.vertices.data(),
-//		sizeof(VertexData) * modelDataInstance.vertices.size());
-//	VertexResource->Unmap(0, nullptr);
-//}

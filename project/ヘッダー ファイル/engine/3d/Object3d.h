@@ -37,6 +37,7 @@ public:
 	void SetModel(Model* model) { this->model = model; }
 	void SetModel(const std::string& filePath);
 	void SetTexture(const std::string& textureFilePath);
+	void SetColor(const Vector4& color);
 	void SetScale(const Vector3& scale) { this->transform.scale = scale; }
 	void SetRotate(const Vector3& rotate) { this->transform.rotate = rotate; }
 	void SetTranslate(const Vector3& translate) { this->transform.translate = translate; }

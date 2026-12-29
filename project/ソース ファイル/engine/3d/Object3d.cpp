@@ -81,6 +81,13 @@ void Object3d::SetTexture(const std::string& textureFilePath)
 	}
 }
 
+void Object3d::SetColor(const Vector4& color)
+{
+	if (model) {
+		model->SetColor(color);
+	}
+}
+
 void Object3d::TransformationMatrixResource()
 {
 	////transform 

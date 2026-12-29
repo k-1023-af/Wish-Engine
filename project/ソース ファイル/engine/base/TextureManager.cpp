@@ -36,13 +36,6 @@ void TextureManager::Finalize()
 
 void TextureManager::LoadTexture(const std::string& filePath)
 {
-	//auto it = std::find_if(
-	//	textureDatas.begin(),
-	//	textureDatas.end(),
-	//	[&](TextureData& textureData) { return textureData.filePath == filePath; }
-	//);
-	//if (it != textureDatas.end()) { return; }
-
 	assert(dxCommon_ && "TextureManager::Initialize must be called first");
 
 	if (textureDatas.contains(filePath)) {
@@ -70,23 +63,11 @@ void TextureManager::LoadTexture(const std::string& filePath)
 	textureData.resource = dxCommon_->CreateTextureResource(textureData.metadata);
 	assert(textureData.resource);
 
-	//uint32_t srvIndex = static_cast<uint32_t>(textureDatas.size() - 1) + kSRVIndexTop;
-	//uint32_t srvIndex = static_cast<uint32_t>(textureDatas.size()) + kSRVIndexTop;
-	//assert(textureDatas.size() + kSRVIndexTop < DirectXCommon::kMaxSRVCount);
-
 	textureData.srvIndex = srvManager_->Allocate();
 	textureData.srvHandleCPU = srvManager_->GetCPUDescriptorHandle(textureData.srvIndex);
 	textureData.srvHandleGPU = srvManager_->GetGPUDescriptorHandle(textureData.srvIndex);
-	//textureData.srvHandleCPU = dxCommon_->GetSRVCPUDescriptorHandle(srvIndex);
-	//textureData.srvHandleGPU = dxCommon_->GetSRVGPUDescriptorHandle(srvIndex);
 
 	srvManager_->CreateSRVforTexture2D(textureData.srvIndex, textureData.resource.Get(), metadata.format, static_cast<UINT>(metadata.mipLevels));
-
-	//D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
-	//srvDesc.Format = metadata.format;
-	//srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-	//srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
-	//srvDesc.Texture2D.MipLevels = static_cast<UINT>(metadata.mipLevels);
 
 	//dxCommon_->GetDevice()->CreateShaderResourceView(textureData.resource.Get(), &srvDesc, textureData.srvHandleCPU);
 
@@ -104,18 +85,6 @@ void TextureManager::ReleaseIntermediateResources()
 
 uint32_t TextureManager::GetTextureIndexByFilePath(const std::string& filePath)
 {
-	//auto it = std::find_if(
-	//	textureDatas.begin(),
-	//	textureDatas.end(),
-	//	[&](TextureData& textureData) { return textureData.filePath == filePath; }
-	//);
-	//if (it != textureDatas.end()) {
-	//	uint32_t textureIndex = static_cast<uint32_t>(std::distance(textureDatas.begin(), it));
-	//	return textureIndex;
-	//}
-	//
-	//assert(0);
-	//return 0;
 	assert(textureDatas.contains(filePath));
 	return textureDatas.at(filePath).srvIndex;
 }

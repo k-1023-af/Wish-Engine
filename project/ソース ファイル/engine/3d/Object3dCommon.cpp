@@ -11,17 +11,13 @@ void Object3dCommon::Initialize(DirectXCommon* dxCommon)
 
 void Object3dCommon::CommonDrawSettings()
 {
-	//RootSignature Command set
-
-	//GraphicsPipelineState Command set
-
-	//Primitive Topology Command set
-
 	ID3D12GraphicsCommandList* cmd = dxCommon_->GetCommandList();
-
+    //RootSignature Command set
 	cmd->SetGraphicsRootSignature(dxCommon_->rootSignature.Get());
-	cmd->SetPipelineState(dxCommon_->graphicsPipelineStates[dxCommon_->currentBlendMode].Get());
-	cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    //GraphicsPipelineState Command set
+    cmd->SetPipelineState(dxCommon_->graphicsPipelineStates[dxCommon_->currentBlendMode].Get());
+    //Primitive Topology Command set
+    cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
 
 void Object3dCommon::RootSignature()
