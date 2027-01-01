@@ -129,7 +129,7 @@ void ParticleManager::Draw()
 		cmd->SetGraphicsRootDescriptorTable(0, srvManager->GetGPUDescriptorHandle(group.instancingSrvIndex));
 		cmd->SetGraphicsRootConstantBufferView(1, materialResource_->GetGPUVirtualAddress());
 	//Command: Set the Descriptor Table for the SRV of the instancing Data
-		cmd->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(group.textureFilePath));
+		cmd->SetGraphicsRootDescriptorTable(2, srvManager->GetGPUDescriptorHandle(group.srvIndex));
 	//Command: DrawCall(instancingDrawing)
 		cmd->DrawInstanced(6, group.numInstance, 0, 0);
 	}
@@ -355,28 +355,30 @@ void ParticleManager::CreatePipeline()
 
 void ParticleManager::InitializeVertexData()
 {
-	vertexData[0].position = { 0.0f, 1.0f, 0.0f, 1.0f };
-	vertexData[0].texcoord = { 0.0f, 1.0f };
+	// Triangle 1: Top-Left -> Bottom-Left -> Top-Right
+	vertexData[0].position = { -1.0f, 1.0f, 0.0f, 1.0f };
+	vertexData[0].texcoord = { 0.0f, 0.0f };
 	vertexData[0].normal = { 0.0f, 0.0f, -1.0f };
 
-	vertexData[1].position = { 0.0f, 0.0f, 0.0f, 1.0f };
-	vertexData[1].texcoord = { 0.0f, 0.0f };
+	vertexData[1].position = { -1.0f, -1.0f, 0.0f, 1.0f };
+	vertexData[1].texcoord = { 0.0f, 1.0f };
 	vertexData[1].normal = { 0.0f, 0.0f, -1.0f };
 
 	vertexData[2].position = { 1.0f, 1.0f, 0.0f, 1.0f };
-	vertexData[2].texcoord = { 1.0f, 1.0f };
+	vertexData[2].texcoord = { 1.0f, 0.0f };
 	vertexData[2].normal = { 0.0f, 0.0f, -1.0f };
 
-	vertexData[3].position = { 1.0f, 0.0f, 0.0f, 1.0f };
-	vertexData[3].texcoord = { 1.0f, 0.0f };
+	// Triangle 2: Bottom-Left -> Bottom-Right -> Top-Right
+	vertexData[3].position = { -1.0f, -1.0f, 0.0f, 1.0f };
+	vertexData[3].texcoord = { 0.0f, 1.0f };
 	vertexData[3].normal = { 0.0f, 0.0f, -1.0f };
 
-	vertexData[4].position = { 0.0f, 0.0f, 0.0f, 1.0f };
-	vertexData[4].texcoord = { 0.0f, 0.0f };
+	vertexData[4].position = { 1.0f, -1.0f, 0.0f, 1.0f };
+	vertexData[4].texcoord = { 1.0f, 1.0f };
 	vertexData[4].normal = { 0.0f, 0.0f, -1.0f };
 
 	vertexData[5].position = { 1.0f, 1.0f, 0.0f, 1.0f };
-	vertexData[5].texcoord = { 1.0f, 1.0f };
+	vertexData[5].texcoord = { 1.0f, 0.0f };
 	vertexData[5].normal = { 0.0f, 0.0f, -1.0f };
 }
 
@@ -401,11 +403,11 @@ void ParticleManager::CreateMaterialResource()
 	materialData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
 	materialData->enableLighting = 0;	// 0 for particles
 
-	//// uvTransform
-	//materialData->uvTransform = {
-	//	1.0f, 1.0f, 1.0f,
-	//	0.0f, 1.0f, 0.0f,
-	//	0.0f, 0.0f, 1.0f
-	//};
+	// uvTransform
+	materialData->uvTransform = {
+		1.0f, 0.0f, 0.0f, 0.0f,
+		0.0f, 1.0f, 0.0f, 0.0f,
+		0.0f, 0.0f, 1.0f, 1.0f
+	};
 }
 

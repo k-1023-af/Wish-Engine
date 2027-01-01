@@ -6,6 +6,7 @@
 class SpriteCommon
 {
 public:
+	~SpriteCommon() = default;
 	void Initialize(DirectXCommon* dxCommon);
 
 	void CommonDrawSettings();
@@ -13,7 +14,7 @@ public:
 	DirectXCommon* GetDxCommon() const { return dxCommon_; }
 
 private:
-	DirectXCommon* dxCommon_;
+	DirectXCommon* dxCommon_ = nullptr;
 
 	void RootSignature();
 	void GraphicsPipeline();

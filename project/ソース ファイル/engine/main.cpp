@@ -74,14 +74,23 @@ bool randomColor = false;
 bool fadeOut = false;
 
 bool isLight = false;
-
 bool showSprite = false;
+bool useAccelerationField = true;
 
 bool showModel1 = false;
 bool showModel2 = true;
 bool showModel2Object = true;
 bool showModel2Particles = true;
 
+int selectEmitter = 0;
+const char* emitterNames[] = { "Default", "Spark", "Confetti" };
+
+bool isUpdate = false;
+float spacing = 0.1f;
+Vector3 offset = { 0.2f, 0.3f, 0.0f };
+
+static int spriteTextureIndex = 0;
+const int kModelCount = 9;
 
 SoundData SoundLoadWave(const char* filename) {
 	
@@ -183,59 +192,87 @@ void SoundPlayWave(IXAudio2* xAudio2, const SoundData& soundData, bool play) {
 	}
 }
 
-Particle MakeNewParticle(std::mt19937& randomEngine, const Vector3& translate, const Vector4& baseColor) {
-	std::uniform_real_distribution<float> distribution(-1.0f, 1.0f);
-	Vector3 randomTranslate{ distribution(randomEngine), distribution(randomEngine), distribution(randomEngine) };
+//Particle MakeNewParticle(std::mt19937& randomEngine, const Vector3& translate, const Vector4& baseColor) {
+//	std::uniform_real_distribution<float> distribution(-1.0f, 1.0f);
+//	Vector3 randomTranslate{ distribution(randomEngine), distribution(randomEngine), distribution(randomEngine) };
+//
+//	Particle particle;
+//	particle.transform.scale = { 1.0f, 1.0f, 1.0f };
+//	particle.transform.rotate = { 0.0f, 0.0f, 0.0f };
+//	particle.transform.translate = { 
+//		randomTranslate.x + distribution(randomEngine), 
+//		randomTranslate.y + distribution(randomEngine), 
+//		randomTranslate.z + distribution(randomEngine) 
+//	};
+//	
+//	particle.velocity = { distribution(randomEngine), distribution(randomEngine), distribution(randomEngine) };
+//	
+//	if (randomColor){
+//		std::uniform_real_distribution<float> colorDist(0.0f, 1.0f);
+//		particle.color = { distribution(randomEngine), distribution(randomEngine), distribution(randomEngine), 1.0f };
+//	}
+//	else {
+//		particle.color = baseColor;
+//	}
+//
+//	particle.lifeTime = particleLifeTime;
+//	particle.currentTime = 0.0f;
+//
+//	return particle;
+//}
+//
+//std::list<Particle> Emit(const Emitter& emitter, std::mt19937& randomEngine, const Vector4& baseColor) {
+//	std::list<Particle> particles;
+//	for (uint32_t i = 0; i < emitter.count; ++i) {
+//		particles.push_back(MakeNewParticle(randomEngine, emitter.transform.translate, baseColor));
+//	}
+//	return particles;
+//}
 
-	Particle particle;
-	particle.transform.scale = { 1.0f, 1.0f, 1.0f };
-	particle.transform.rotate = { 0.0f, 0.0f, 0.0f };
-	particle.transform.translate = { 
-		randomTranslate.x + distribution(randomEngine), 
-		randomTranslate.y + distribution(randomEngine), 
-		randomTranslate.z + distribution(randomEngine) 
-	};
-	
-	particle.velocity = { distribution(randomEngine), distribution(randomEngine), distribution(randomEngine) };
-	
-	if (randomColor){
-		std::uniform_real_distribution<float> colorDist(0.0f, 1.0f);
-		particle.color = { distribution(randomEngine), distribution(randomEngine), distribution(randomEngine), 1.0f };
-	}
-	else {
-		particle.color = baseColor;
-	}
+//////////----------select model and texture data -------------------
+int selectModel[2] = { 0, 0 };
+int modelTexture[2][9] = {
+	{ 0, 0, 0, 0, 0, 0, 0, 0 },
+	{ 0, 0, 0, 0, 0, 0, 0, 0 },
+};
 
-	particle.lifeTime = particleLifeTime;
-	particle.currentTime = 0.0f;
+WorldTransform uvTransformSprite = {
+	{ 1.0f, 1.0f, 1.0f }, // scale
+	{ 0.0f, 0.0f, 0.0f }, // rotate
+	{ 0.0f, 0.0f, 0.0f },  // translate
+};
 
-	return particle;
-}
-
-std::list<Particle> Emit(const Emitter& emitter, std::mt19937& randomEngine, const Vector4& baseColor) {
-	std::list<Particle> particles;
-	for (uint32_t i = 0; i < emitter.count; ++i) {
-		particles.push_back(MakeNewParticle(randomEngine, emitter.transform.translate, baseColor));
-	}
-	return particles;
-}
+Vector4 modelColor[2] = {
+{ 1.0f, 1.0f, 1.0f, 1.0f }, // Model 1 color
+{ 1.0f, 1.0f, 1.0f, 1.0f }  // Model 2 color
+};
 
 WorldTransform transform = {
 	{ 1.0f, 1.0f, 1.0f }, // scale
 	{ 0.0f, 0.0f, 0.0f }, // rotate
-	{ 0.0f, 0.0f, 0.0f }  // translate
+	{ 0.0f, 0.0f, 5.0f }  // translate
+};
+
+WorldTransform transformModel[2] = {
+		{ { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 5.0f } },
+		{ { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ -2.0f, 0.0f, 5.0f } },
+};
+
+WorldTransform transformParticles = {
+	{ 1.0f, 1.0f, 1.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ -2.0f, 0.0f, 5.0f }
 };
 
 WorldTransform cameraTransform = {
-	{ 1.0f, 1.0f, 1.0f }, // scale
+	{ 1.0f, 1.0f, 1.0f },	// scale
 	{ std::numbers::pi_v<float> / 3.0f, std::numbers::pi_v<float>, 0.0f }, // rotate
 	{ 0.0f, 10.0f, 10.0f } // translate (move camera back along z-axis)
 };
 
-WorldTransform uvTransformSprite = { 
-	{ 1.0f, 1.0f, 1.0f }, // scale
-	{ 0.0f, 0.0f, 0.0f }, // rotate
-	{ 0.0f, 0.0f, 0.0f },  // translate
+AccelerationField model2Field = {
+	{ 15.0f, 0.0f, 0.0f },								// acceleration
+	{ { -1.0f, -1.0f, -1.0f },{ 1.0f, 1.0f, 1.0f } }	// area (min, max)
 };
 
 D3D12_GPU_DESCRIPTOR_HANDLE g_fallbackTexture = {};
@@ -285,68 +322,67 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
 	return DefWindowProc(hwnd, msg, wparam, lparam);
 }
 
-Microsoft::WRL::ComPtr<ID3D12Resource> CreateDepthStencilTextureResource(const Microsoft::WRL::ComPtr<ID3D12Device>& device, UINT width, UINT height) {
-	D3D12_RESOURCE_DESC resourceDesc{};
-	resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
-	resourceDesc.Width = width;
-	resourceDesc.Height = height;
-	resourceDesc.DepthOrArraySize = 1;
-	resourceDesc.MipLevels = 1;
-	resourceDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
-	resourceDesc.SampleDesc.Count = 1;
-	resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
-	resourceDesc.Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
-
-	D3D12_HEAP_PROPERTIES heapProperties{};
-	heapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
-	heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;      
-	heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;       
-
-	D3D12_CLEAR_VALUE depthClearValue{};
-	depthClearValue.DepthStencil.Depth = 1.0f;
-	depthClearValue.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
-
-	Microsoft::WRL::ComPtr<ID3D12Resource> resource = nullptr;
-	HRESULT hr = device->CreateCommittedResource(
-		&heapProperties,
-		D3D12_HEAP_FLAG_NONE,
-		&resourceDesc,
-		D3D12_RESOURCE_STATE_DEPTH_WRITE,
-		&depthClearValue,
-		IID_PPV_ARGS(&resource)
-	);
-	assert(SUCCEEDED(hr));
-
-	return resource;
-}
-
-//Healper function to create Descriptor Heap
-Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> CreateDescriptorHeap(
-	const Microsoft::WRL::ComPtr<ID3D12Device>& device, D3D12_DESCRIPTOR_HEAP_TYPE heapType, UINT numDescriptors, bool shaderVisible)
-{
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptorHeap = nullptr;
-	D3D12_DESCRIPTOR_HEAP_DESC descriptorHeapDesc{};
-	descriptorHeapDesc.Type = heapType;
-	descriptorHeapDesc.NumDescriptors = numDescriptors;
-	descriptorHeapDesc.Flags = shaderVisible ? D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE : D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
-	HRESULT hr = device->CreateDescriptorHeap(&descriptorHeapDesc, IID_PPV_ARGS(&descriptorHeap));
-	assert(SUCCEEDED(hr));
-	return descriptorHeap;
-}
-
-
-DirectX::ScratchImage LoadTexture(const std::string& filePath) {
-	DirectX::ScratchImage image{};
-	std::wstring filePathW = ConvertString(filePath);
-	HRESULT hr = DirectX::LoadFromWICFile(filePathW.c_str(), DirectX::WIC_FLAGS_FORCE_SRGB, nullptr, image);
-	assert(SUCCEEDED(hr));
-
-	DirectX::ScratchImage mipImages{};
-	hr = DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(), DirectX::TEX_FILTER_SRGB, 0, mipImages);
-	assert(SUCCEEDED(hr));
-
-	return mipImages;
-}
+//Microsoft::WRL::ComPtr<ID3D12Resource> CreateDepthStencilTextureResource(const Microsoft::WRL::ComPtr<ID3D12Device>& device, UINT width, UINT height) {
+//	D3D12_RESOURCE_DESC resourceDesc{};
+//	resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+//	resourceDesc.Width = width;
+//	resourceDesc.Height = height;
+//	resourceDesc.DepthOrArraySize = 1;
+//	resourceDesc.MipLevels = 1;
+//	resourceDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+//	resourceDesc.SampleDesc.Count = 1;
+//	resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+//	resourceDesc.Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
+//
+//	D3D12_HEAP_PROPERTIES heapProperties{};
+//	heapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
+//	heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;      
+//	heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;       
+//
+//	D3D12_CLEAR_VALUE depthClearValue{};
+//	depthClearValue.DepthStencil.Depth = 1.0f;
+//	depthClearValue.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+//
+//	Microsoft::WRL::ComPtr<ID3D12Resource> resource = nullptr;
+//	HRESULT hr = device->CreateCommittedResource(
+//		&heapProperties,
+//		D3D12_HEAP_FLAG_NONE,
+//		&resourceDesc,
+//		D3D12_RESOURCE_STATE_DEPTH_WRITE,
+//		&depthClearValue,
+//		IID_PPV_ARGS(&resource)
+//	);
+//	assert(SUCCEEDED(hr));
+//
+//	return resource;
+//}
+//
+////Healper function to create Descriptor Heap
+//Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> CreateDescriptorHeap(
+//	const Microsoft::WRL::ComPtr<ID3D12Device>& device, D3D12_DESCRIPTOR_HEAP_TYPE heapType, UINT numDescriptors, bool shaderVisible)
+//{
+//	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptorHeap = nullptr;
+//	D3D12_DESCRIPTOR_HEAP_DESC descriptorHeapDesc{};
+//	descriptorHeapDesc.Type = heapType;
+//	descriptorHeapDesc.NumDescriptors = numDescriptors;
+//	descriptorHeapDesc.Flags = shaderVisible ? D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE : D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+//	HRESULT hr = device->CreateDescriptorHeap(&descriptorHeapDesc, IID_PPV_ARGS(&descriptorHeap));
+//	assert(SUCCEEDED(hr));
+//	return descriptorHeap;
+//}
+//
+//DirectX::ScratchImage LoadTexture(const std::string& filePath) {
+//	DirectX::ScratchImage image{};
+//	std::wstring filePathW = ConvertString(filePath);
+//	HRESULT hr = DirectX::LoadFromWICFile(filePathW.c_str(), DirectX::WIC_FLAGS_FORCE_SRGB, nullptr, image);
+//	assert(SUCCEEDED(hr));
+//
+//	DirectX::ScratchImage mipImages{};
+//	hr = DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(), DirectX::TEX_FILTER_SRGB, 0, mipImages);
+//	assert(SUCCEEDED(hr));
+//
+//	return mipImages;
+//}
 
 //===========================================================================================================================================================
 // WinMain Start
@@ -359,19 +395,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	//SetUnhandledExceptionFilter(ExportDump);
 
 	CoInitializeEx(0, COINIT_MULTITHREADED);
-
-
-
-	//////////----------select model and texture data -------------------
-	int selectModel[2] = { 0, 0 };
-	int modelTexture[2][8] = {
-		{ 0, 0, 0, 0, 0, 0, 0, 0 },
-		{ 0, 0, 0, 0, 0, 0, 0, 0 },
-	};
-	Vector4 modelColor[2] = {
-	{ 1.0f, 1.0f, 1.0f, 1.0f }, // Model 1 color
-	{ 1.0f, 1.0f, 1.0f, 1.0f }  // Model 2 color
-	};
 
 #pragma region
 	WinApp* winApp = nullptr;
@@ -528,85 +551,53 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	///------SOUND DATA END----------
 
 
-
 	//---------------------------------------------------------
 
-
-	//WVP Resource (For use for one size)
-	Microsoft::WRL::ComPtr<ID3D12Resource> wvpResource = dxCommon->CreateBufferResource(sizeof(TransformationMatrix));
-	wvpResource->SetName(L"wvpResource");
-	Matrix4x4* wvpData = nullptr;
-	wvpResource->Map(0, nullptr, reinterpret_cast<void**>(&wvpData));
-	MakeIdentity4x4(*wvpData);	//Identity matrix for WVP (World-View-Projection)
-
-	//Material Resource (For simplicity, using a single color as material data. In a real application, this would likely be more complex and involve textures, multiple parameters, etc.)
-	Microsoft::WRL::ComPtr<ID3D12Resource> materialResource = dxCommon->CreateBufferResource(sizeof(Material));
-	materialResource->SetName(L"materialResource");
-	Material* materialData = nullptr;
-	materialResource->Map(0, nullptr, reinterpret_cast<void**>(&materialData));
-	materialData->color = { 1.0f, 1.0f, 1.0f, 1.0f }; //-----Color of the Triangle--------//
-	materialData->uvTransform = { //---UV Transform of the Triangle----//
-			1.0f, 0.0f, 0.0f,
-			0.0f, 1.0f, 0.0f,
-			0.0f, 0.0f, 1.0f
-	};
-
-	//Material Resource for Lighting 
-	Microsoft::WRL::ComPtr<ID3D12Resource> materialResourceSprite = dxCommon->CreateBufferResource(sizeof(Material));
-	materialResourceSprite->SetName(L"materialResourceSprite");
-	Material* materialSpriteData = nullptr;
-	materialResourceSprite->Map(0, nullptr, reinterpret_cast<void**>(&materialSpriteData));
-	materialSpriteData->color = { 1.0f, 1.0f, 1.0f, 1.0f }; //Lighting color
-	materialSpriteData->enableLighting = 0;
-	//materialSpriteData->lightingMode = 1;
-	//materialSpriteData->halfLambertPower = 2.0f;
-	//materialSpriteData->uvTransform = {
-	//	 1.0f, 1.0f, 1.0f,
-	//	 0.0f, 0.0f, 0.0f,
-	//	 0.0f, 0.0f, 0.0f 
-	//};
-
-	//Directional light values
-	Microsoft::WRL::ComPtr<ID3D12Resource> materialResourceLight = dxCommon->CreateBufferResource(sizeof(DirectionalLight));
-	materialResourceLight->SetName(L"materialResourceLight");
-	DirectionalLight* directionalLightData = nullptr;
-	materialResourceLight->Map(0, nullptr, reinterpret_cast<void**>(&directionalLightData));
-	directionalLightData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
-	directionalLightData->direction = { 0.0f, -1.0f, 2.0f };
-	directionalLightData->intensity = 1.0f;
-	float halfLambertPower = 2.0f;
-
-
-	//const uint32_t kNumInstanceMax = 100;
-	//uint32_t numInstance = 10;
-
-	bool isUpdate = false;
-	float spacing = 0.1f;
-	Vector3 offset = { 0.2f, 0.3f, 0.0f };
-
-	static int spriteTextureIndex = 0;
-	///for (uint32_t index = 0; index < kNumInstanceMax; ++index) {
-	///	//particles[index].transform.scale = { 1.0f, 1.0f, 1.0f };
-	///	//particles[index].transform.rotate = { 0.0f, 0.0f, 0.0f };
-	///	//particles[index].transform.translate = { index * spacing, index * spacing, index * spacing };
-	///	
-	///	particles.push_back(MakeNewParticle(randomEngine, emitter.transform.translate));
-	///
-	///	std::uniform_real_distribution<float> distTime(1.0f, 3.0f);
-	///	particles[index].lifeTime = distTime(randomEngine);
-	///	particles[index].currentTime = 0;
-	///}
-	///
-	///std::uniform_real_distribution<float> distribution(-1.0f, 1.0f);
-	///for (uint32_t index = 0; index < kNumInstanceMax; ++index) {
-	///	particles[index].transform.translate = { distribution(randomEngine), distribution(randomEngine), distribution(randomEngine) };
-	///	particles[index].velocity = { distribution(randomEngine), distribution(randomEngine), distribution(randomEngine) };
-	///}
-	//AccelerationField accelerationField;
-	//accelerationField.acceleration = { 15.0f, 0.0f, 0.0f };
-	//accelerationField.area.min = { -1.0f, -1.0f, -1.0f };
-	//accelerationField.area.max = { 1.0f, 1.0f, 1.0f };
+	////WVP Resource (For use for one size)
+	//Microsoft::WRL::ComPtr<ID3D12Resource> wvpResource = dxCommon->CreateBufferResource(sizeof(TransformationMatrix));
+	//wvpResource->SetName(L"wvpResource");
+	//Matrix4x4* wvpData = nullptr;
+	//wvpResource->Map(0, nullptr, reinterpret_cast<void**>(&wvpData));
+	//MakeIdentity4x4(*wvpData);	//Identity matrix for WVP (World-View-Projection)
 	//
+	////Material Resource (For simplicity, using a single color as material data. In a real application, this would likely be more complex and involve textures, multiple parameters, etc.)
+	//Microsoft::WRL::ComPtr<ID3D12Resource> materialResource = dxCommon->CreateBufferResource(sizeof(Material));
+	//materialResource->SetName(L"materialResource");
+	//Material* materialData = nullptr;
+	//materialResource->Map(0, nullptr, reinterpret_cast<void**>(&materialData));
+	//materialData->color = { 1.0f, 1.0f, 1.0f, 1.0f }; //-----Color of the Triangle--------//
+	//materialData->uvTransform = { //---UV Transform of the Triangle----//
+	//		1.0f, 0.0f, 0.0f,
+	//		0.0f, 1.0f, 0.0f,
+	//		0.0f, 0.0f, 1.0f
+	//};
+	//
+	////Material Resource for Lighting 
+	//Microsoft::WRL::ComPtr<ID3D12Resource> materialResourceSprite = dxCommon->CreateBufferResource(sizeof(Material));
+	//materialResourceSprite->SetName(L"materialResourceSprite");
+	//Material* materialSpriteData = nullptr;
+	//materialResourceSprite->Map(0, nullptr, reinterpret_cast<void**>(&materialSpriteData));
+	//materialSpriteData->color = { 1.0f, 1.0f, 1.0f, 1.0f }; //Lighting color
+	//materialSpriteData->enableLighting = 0;
+	////materialSpriteData->lightingMode = 1;
+	////materialSpriteData->halfLambertPower = 2.0f;
+	////materialSpriteData->uvTransform = {
+	////	 1.0f, 1.0f, 1.0f,
+	////	 0.0f, 0.0f, 0.0f,
+	////	 0.0f, 0.0f, 0.0f 
+	////};
+	//
+	////Directional light values
+	//Microsoft::WRL::ComPtr<ID3D12Resource> materialResourceLight = dxCommon->CreateBufferResource(sizeof(DirectionalLight));
+	//materialResourceLight->SetName(L"materialResourceLight");
+	//DirectionalLight* directionalLightData = nullptr;
+	//materialResourceLight->Map(0, nullptr, reinterpret_cast<void**>(&directionalLightData));
+	//directionalLightData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+	//directionalLightData->direction = { 0.0f, -1.0f, 2.0f };
+	//directionalLightData->intensity = 1.0f;
+	//float halfLambertPower = 2.0f;
+
+
 
 	std::vector<Sprite*> sprites;
 	for (uint32_t i = 0; i < 5; ++i) {
@@ -617,7 +608,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	//-------------------Make model data *start*
 
-
 	// Create dedicated WVP constant buffer for sphere
 	Microsoft::WRL::ComPtr<ID3D12Resource> modelWVPResource[2];
 	TransformationMatrix* modelTransformData[2] = {};
@@ -626,15 +616,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		modelWVPResource[i] = dxCommon->CreateBufferResource(sizeof(TransformationMatrix));
 		modelWVPResource[i]->Map(0, nullptr, reinterpret_cast<void**>(&modelTransformData[i]));
 	}
-
-
-	WorldTransform transformModel[2] = {
-		{ { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 5.0f } },
-		{ { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ -2.0f, 0.0f, 5.0f } },
-	};
-
-
-	const int kModelCount = 9;
 
 
 	dxCommon->ExecuteAndWait();
@@ -671,206 +652,18 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 
 			if (showModel2 && showModel2Particles) {
-				defaultEmitter.SetTransform(transformModel[1]);
-				sparkEmitter.SetTransform(transformModel[1]);
-				confettiEmitter.SetTransform(transformModel[1]);
+				defaultEmitter.SetTransform(transformParticles);
+				sparkEmitter.SetTransform(transformParticles);
+				confettiEmitter.SetTransform(transformParticles);
 
 				// Optional: also apply ImGui scale to emitted particles
-				sparkEmitter.GetSettings().scale = transformModel[1].scale;
-				confettiEmitter.GetSettings().scale = transformModel[1].scale;
-				defaultEmitter.GetSettings().scale = transformModel[1].scale;
-
-				defaultEmitter.Update(kDeltaTime);
-				sparkEmitter.Update(kDeltaTime);
-				confettiEmitter.Update(kDeltaTime);
+				sparkEmitter.GetSettings().scale = transformParticles.scale;
+				confettiEmitter.GetSettings().scale = transformParticles.scale;
+				defaultEmitter.GetSettings().scale = transformParticles.scale;
 			}
 			particleManager->Update();
 
-			////camera
-			//Matrix4x4 viewMatrix;
-			//Matrix4x4 cameraMatrix;
-			//
-			//if (useDebugCamera) {
-			//	DebugCamera::Matrix4x4 debugView = debugCamera.GetViewMatrix();
-			//	for (int i = 0; i < 4; ++i)
-			//		for (int j = 0; j < 4; ++j)
-			//			viewMatrix.m[i][j] = debugView.m[i][j];
-			//}
-			//else {
-			//	cameraMatrix = MakeAffineMatrix(cameraTransform.scale, cameraTransform.rotate, cameraTransform.translate);
-			//	viewMatrix = Inverse(cameraMatrix);
-			//}
-			//
-			//Matrix4x4 projectionMatrix = MakePerspectiveFovMatrix(0.45f,
-			//	float(kClientWidth) / float(kClientHeight), 0.1f, 100.0f);
-			//
-			//
-			//Matrix4x4 backToFrontMatrix = MakeIdentity4x4(backToFrontMatrix);
-			//
-			//backToFrontMatrix.m[0][0] = viewMatrix.m[0][0];
-			//backToFrontMatrix.m[0][1] = viewMatrix.m[1][0];
-			//backToFrontMatrix.m[0][2] = viewMatrix.m[2][0];
-			//
-			//backToFrontMatrix.m[1][0] = viewMatrix.m[0][1];
-			//backToFrontMatrix.m[1][1] = viewMatrix.m[1][1];
-			//backToFrontMatrix.m[1][2] = viewMatrix.m[2][1];
-			//
-			//backToFrontMatrix.m[2][0] = viewMatrix.m[0][2];
-			//backToFrontMatrix.m[2][1] = viewMatrix.m[1][2];
-			//backToFrontMatrix.m[2][2] = viewMatrix.m[2][2];
 
-			// === Update ===
-			//transform.rotate.y += 0.03f;  
-
-			//Matrix4x4 viewMatrixSprite;
-			//MakeIdentity4x4(viewMatrixSprite);
-
-			//////WVP Matrix を作って書き込む
-			//Matrix4x4 worldMatrixSprite = MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
-			//Matrix4x4 projectionMatrixSprite = MakeOrthographicMatrix(0.0f, 0.0f, float(kClientWidth), float(kClientHeight), 0.0f, 100.0f);
-			//Matrix4x4 worldViewProjectionMatrixSprite = Multiply(worldMatrixSprite, Multiply(viewMatrixSprite, projectionMatrixSprite));
-			//*transformationMatrixDataSprite = worldViewProjectionMatrixSprite;
-
-
-
-			//// ========== NEW: update both models ==========
-			//for (int i = 0; i < 2; ++i) {
-			//	Matrix4x4 world = MakeAffineMatrix(
-			//		transformModel[i].scale,
-			//		transformModel[i].rotate,
-			//		transformModel[i].translate);
-			//
-			//	modelTransformData[i]->WVP = Multiply(world, Multiply(viewMatrix, projectionMatrix));
-			//	modelTransformData[i]->World = world;
-			//}
-			//
-			////UV Transform
-			//materialSpriteData->uvTransform = MakeUVTransformMatrix(uvTransformSprite);
-
-
-
-			////////////////////////////////////////////////////////////////////////////////
-			////  Safety Clamp (to avoid crash)
-			////////////////////////////////////////////////////////////////////////////////
-			//emitter.count = (std::max)(0u, (std::min)(emitter.count, kNumInstanceMax));
-			//numInstance = (std::max)(0u, (std::min)(numInstance, kNumInstanceMax));
-			//
-			//if (isUpdate && useEmitter) {
-			//	//////////////////////////////////////////////////////////////////
-			//	// 1. Update Particles
-			//	/////////////////////////////////////////////////////////////////
-			//
-			//	for (auto it = particles.begin(); it != particles.end();){
-			//		Particle& p = *it;
-			//
-			//		p.transform.translate.x += p.velocity.x * kDeltaTime;
-			//		p.transform.translate.y += p.velocity.y * kDeltaTime;
-			//		p.transform.translate.z += p.velocity.z * kDeltaTime;
-			//		p.currentTime += kDeltaTime;
-			//
-			//		if (p.currentTime >= p.lifeTime) {
-			//			it = particles.erase(it);
-			//		}
-			//		else {
-			//			++it;
-			//		}
-			//	}
-			//
-			//	/////////////////////////////////////////////////////////////////
-			//	//  2. Emit new particles
-			//	////////////////////////////////////////////////////////////////
-			//
-			//	emitter.frequencyTime += kDeltaTime;
-			//	if (emitter.frequency <= emitter.frequencyTime) {
-			//		particles.splice(particles.end(), Emit(emitter, randomEngine, materialSpriteData->color));
-			//		//emitter.frequencyTime -= emitter.frequency; /// either (interchangeable)
-			//		emitter.frequencyTime = 0.0f;				  /// or (interchangeable)
-			//	}
-			//	
-			//}
-			/////////////////////////////////////////////////////////////////
-			//  3. Existing particles into instance buffer
-			/////////////////////////////////////////////////////////////////
-
-			//uint32_t drawCount = 0;
-			//if (useEmitter){
-			//	for (const Particle& p : particles){
-			//
-			//		if (drawCount >= kNumInstanceMax) break;
-			//		//if (numInstance < kNumInstanceMax) {
-			//
-			//		float alpha = 1.0f;
-			//		if (fadeOut) {
-			//			alpha = 1.0f - p.currentTime / p.lifeTime;
-			//			if (alpha < 0.0f) alpha = 0.0f;
-			//		}
-			//		
-			//
-			//		Matrix4x4 local = MakeBillboardWorld(p.transform.scale, p.transform.rotate, p.transform.translate, backToFrontMatrix, useBillboard);
-			//
-			//		Matrix4x4 parent = MakeAffineMatrix(
-			//			transformModel[1].scale,
-			//			transformModel[1].rotate,
-			//			transformModel[1].translate);
-			//
-			//		Matrix4x4 world = Multiply(local, parent);
-			//
-			//		instancingData[drawCount].World = world;
-			//		instancingData[drawCount].WVP = Multiply(world, Multiply(viewMatrix, projectionMatrix));
-			//		if (randomColor) {
-			//			instancingData[drawCount].color = {
-			//				p.color.x,
-			//				p.color.y,
-			//				p.color.z,
-			//				alpha
-			//			};
-			//		}
-			//		else {
-			//			instancingData[drawCount].color = {
-			//				materialSpriteData->color.x,
-			//				materialSpriteData->color.y,
-			//				materialSpriteData->color.z,
-			//				alpha
-			//			};
-			//		}
-			//		
-			//		++drawCount;
-			//	}
-			//		
-			//}
-			//else if (useInstancing){
-			//	for (uint32_t i = 0; i < numInstance && i < kNumInstanceMax; ++i) {
-			//		WorldTransform wt = transformModel[1];
-			//		wt.translate.x += i * offset.x;
-			//		wt.translate.y += i * offset.y;
-			//		wt.translate.z += i * offset.z;
-			//
-			//		Matrix4x4 world = MakeBillboardWorld(wt.scale, wt.rotate, wt.translate, backToFrontMatrix, useBillboard);
-			//		
-			//		instancingData[i].World = world;
-			//		instancingData[i].WVP = Multiply(world, Multiply(viewMatrix, projectionMatrix));
-			//		
-			//		if (randomColor) {
-			//			//std::uniform_real_distribution<float> colorDist(0.0f, 1.0f);
-			//			instancingData[i].color = {
-			//				instancingData[i].color.x,
-			//				instancingData[i].color.y,
-			//				instancingData[i].color.z,
-			//				1.0f
-			//			};
-			//		}
-			//		else {
-			//			instancingData[i].color = materialSpriteData->color;
-			//		}
-			//		++drawCount;
-			//	}
-			//}
-
-			////////  
-
-			//if (IsCollision(accelerationField.area, (*particleIterator).transform.translate)) {
-			//	(*particleIterator).velocity += accelerationField.acceleration * kDeltaTime;
-			//}
 
 #ifdef USE_IMGUI
 //
@@ -962,32 +755,32 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					transformModel[0] = { { 1,1,1 },{ 0,0,0 },{ 2,0,5 } };
 				}
 				ImGui::Checkbox("enableLighting", &isLight);
-				if (isLight) {
-					materialSpriteData->enableLighting = 1;
-
-					const char* lightingModes[] = { "Lambert", "Half-Lambert" };
-					ImGui::Combo("Lighting Mode", &materialSpriteData->lightingMode, lightingModes, IM_ARRAYSIZE(lightingModes));
-
-					//if (materialSpriteData->lightingMode == 1) {
-					//	ImGui::DragFloat("HalfLambert Power", &materialSpriteData->halfLambertPower, 0.05f, 0.5f, 8.0f);
-					//}
-					ImGui::ColorEdit4("Material Color", &materialSpriteData->color.x);
-
-					ImGui::ColorEdit4("LightColor", &directionalLightData->color.x);
-					ImGui::DragFloat3("LightDirection", &directionalLightData->direction.x, 0.01f, -10.0f, 10.0f);
-					ImGui::DragFloat("Intensity", &directionalLightData->intensity, 0.01f, 0.0f, 3.0f);
-					if (ImGui::Button("Reset Lighting")) {
-						materialSpriteData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
-						directionalLightData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
-						directionalLightData->direction = { 0.0f, -1.0f, 2.0f };
-						directionalLightData->intensity = 1.0f;
-						materialSpriteData->lightingMode = 1;
-						materialSpriteData->halfLambertPower = 2.0f;
-					}
-				}
-				else {
-					materialSpriteData->enableLighting = 0;
-				}
+				//if (isLight) {
+				//	materialSpriteData->enableLighting = 1;
+				//
+				//	const char* lightingModes[] = { "Lambert", "Half-Lambert" };
+				//	ImGui::Combo("Lighting Mode", &materialSpriteData->lightingMode, lightingModes, IM_ARRAYSIZE(lightingModes));
+				//
+				//	//if (materialSpriteData->lightingMode == 1) {
+				//	//	ImGui::DragFloat("HalfLambert Power", &materialSpriteData->halfLambertPower, 0.05f, 0.5f, 8.0f);
+				//	//}
+				//	ImGui::ColorEdit4("Material Color", &materialSpriteData->color.x);
+				//
+				//	ImGui::ColorEdit4("LightColor", &directionalLightData->color.x);
+				//	ImGui::DragFloat3("LightDirection", &directionalLightData->direction.x, 0.01f, -10.0f, 10.0f);
+				//	ImGui::DragFloat("Intensity", &directionalLightData->intensity, 0.01f, 0.0f, 3.0f);
+				//	if (ImGui::Button("Reset Lighting")) {
+				//		materialSpriteData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+				//		directionalLightData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+				//		directionalLightData->direction = { 0.0f, -1.0f, 2.0f };
+				//		directionalLightData->intensity = 1.0f;
+				//		materialSpriteData->lightingMode = 1;
+				//		materialSpriteData->halfLambertPower = 2.0f;
+				//	}
+				//}
+				//else {
+				//	materialSpriteData->enableLighting = 0;
+				//}
 				ImGui::PopID();
 			}
 			ImGui::Separator();
@@ -1003,17 +796,37 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				ImGui::Combo("Texture", &modelTexture[1][selectModel[1]], textureNames, IM_ARRAYSIZE(textureNames));
 				ImGui::ColorEdit4("Material Color", &modelColor[1].x);
 
-				ImGui::Text("Model 2 Transform");
-				ImGui::DragFloat3("Scale", &transformModel[1].scale.x, 0.01f, 0.1f, 10.0f);
-				ImGui::DragFloat3("Rotation", &transformModel[1].rotate.x, 0.03f, -10.0f, 10.0f);
-				ImGui::DragFloat3("Position", &transformModel[1].translate.x, 0.01f, -10.0f, 10.0f);
-				if (ImGui::Button("Reset Transform and Color")) {
-					//for (uint32_t index = 0; index < kNumInstanceMax; ++index) {
-					transformModel[1] = {
-						{ 1.0f, 1.0f, 1.0f },
-						{ 0.0f, 0.0f, 0.0f },
-						{ -2.0f, 0.0f, 5.0f }
-					};
+				if (showModel2Object) {
+					ImGui::Separator();
+					ImGui::Text("Model 2 Object Transform");
+					ImGui::DragFloat3("Object Scale", &transformModel[1].scale.x, 0.01f, 0.1f, 10.0f);
+					ImGui::DragFloat3("Object Rotation", &transformModel[1].rotate.x, 0.03f, -10.0f, 10.0f);
+					ImGui::DragFloat3("Object Translation", &transformModel[1].translate.x, 0.01f, -10.0f, 10.0f);
+					if (ImGui::Button("Reset Object Transform")) {
+						transformModel[1] = {
+							{ 1.0f, 1.0f, 1.0f },
+							{ 0.0f, 0.0f, 0.0f },
+							{ -2.0f, 0.0f, 5.0f }
+						};
+					}
+				}
+				if (showModel2Particles) {
+					ImGui::Separator();
+					ImGui::Text("Particle Emitter Settings");
+					ImGui::Combo("Active Emitter", &selectEmitter, emitterNames, IM_ARRAYSIZE(emitterNames));
+
+					ImGui::Text("Particle Tranform");
+					ImGui::DragFloat3("Particle Scale", &transformParticles.scale.x, 0.01f, 0.1f, 10.0f);
+					ImGui::DragFloat3("Particle Rotation", &transformParticles.rotate.x, 0.03f, -10.0f, 10.0f);
+					ImGui::DragFloat3("Particle Translate", &transformParticles.translate.x, 0.01f, -10.0f, 10.0f);
+					if (ImGui::Button("Reset Particle Tranform")) {
+						transformParticles = {
+							{ 1.0f, 1.0f, 1.0f },
+							{ 0.0f, 0.0f, 0.0f },
+							{ -2.0f, 0.0f, 5.0f }
+						};
+					
+					}
 
 					//emitter.frequencyTime = 0.0f;
 					//particles.splice(particles.end(), Emit(emitter, randomEngine, materialSpriteData->color));
@@ -1037,7 +850,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 						useInstancing = false;
 					}
 				}
-				ImGui::Checkbox("Use Billboard", &useBillboard);
+				if (ImGui::Checkbox("Use Billboard", &useBillboard)) {
+					particleManager->SetUseBillboard(useBillboard);
+				}
 				ImGui::Checkbox("Random Color", &randomColor);
 				ImGui::Text("Active Particles: %u / %u",
 					particleManager->GetParticleCount("default"),
@@ -1069,8 +884,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 				if (useEmitter)
 				{
-
-
 					//static int desiredCount = 10;
 					//ImGui::InputInt("Particle Count", &desiredCount, 1, 10);
 					//if (desiredCount < 0) desiredCount = 0;
@@ -1122,6 +935,24 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 				}
 
+
+				ImGui::Separator();
+				ImGui::Checkbox("Enable Acceleration Field", &useAccelerationField);
+				if (useAccelerationField) {
+					ImGui::DragFloat3("Field Acceleration", &model2Field.acceleration.x, 0.5f, -50.0f, 50.0f);
+					ImGui::DragFloat3("Field Area Min", &model2Field.area.min.x, 0.1f, -20.0f, 20.0f);
+					ImGui::DragFloat3("Field Area Max", &model2Field.area.max.x, 0.1f, -20.0f, 20.0f);
+					if (ImGui::Button("Reset Field")) {
+						model2Field.acceleration = { 15.0f, 0.0f, 0.0f };
+						model2Field.area.min = { -1.0f, -1.0f, -1.0f };
+						model2Field.area.max = { 1.0f, 1.0f, 1.0f };
+					}
+					particleManager->SetAccelerationField(model2Field);
+				}
+				else {
+					AccelerationField zeroField{};
+					particleManager->SetAccelerationField(zeroField);
+				}
 				ImGui::PopID();
 			}
 
@@ -1235,28 +1066,36 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					objects[1]->Draw();
 				}
 
-				defaultEmitter.Update(kDeltaTime);
-				sparkEmitter.Update(kDeltaTime);
-				confettiEmitter.Update(kDeltaTime);
-
 				if (showModel2Particles) {
 					particleManager->SetTexture("default", textureFiles[modelTexture[1][selectModel[1]]]);
-					defaultEmitter.GetSettings().color = modelColor[1];
-					sparkEmitter.GetSettings().color = modelColor[1];
-					confettiEmitter.GetSettings().color = modelColor[1];
+
+					switch (selectEmitter) {
+					case 0:
+						defaultEmitter.GetSettings().color = modelColor[1];
+						defaultEmitter.Update(kDeltaTime);
+						break;
+					case 1:
+						sparkEmitter.GetSettings().color = modelColor[1];
+						sparkEmitter.Update(kDeltaTime);
+						break;
+					case 2:
+						confettiEmitter.GetSettings().color = modelColor[1];
+						confettiEmitter.Update(kDeltaTime);
+						break;
+					}
 					particleManager->Draw();
 				}
+			}
 
-				//// 3. Draw Sprite - Orthographic (2D overlay)
-				if (showSprite) {
+			//// 3. Draw Sprite - Orthographic (2D overlay)
+			if (showSprite) {
 
 
-					for (uint32_t i = 0; i < 5; ++i) {
-						sprites[i]->SetTexture(textureFiles[spriteTextureIndex]);
-						sprites[i]->Update();
-						spriteCommon->CommonDrawSettings();
-						sprites[i]->Draw();
-					}
+				for (uint32_t i = 0; i < 5; ++i) {
+					sprites[i]->SetTexture(textureFiles[spriteTextureIndex]);
+					sprites[i]->Update();
+					spriteCommon->CommonDrawSettings();
+					sprites[i]->Draw();
 				}
 			}
 
@@ -1298,10 +1137,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		for (int i = 0; i < 2; ++i)
 			modelWVPResource[i].Reset();
 
-		wvpResource.Reset();
-		materialResource.Reset();
-		materialResourceSprite.Reset();
-		materialResourceLight.Reset();
+		//wvpResource.Reset();
+		//materialResource.Reset();
+		//materialResourceSprite.Reset();
+		//materialResourceLight.Reset();
 
 		dxCommon->rootSignature.Reset();
 		dxCommon->particleRootSignature.Reset();
