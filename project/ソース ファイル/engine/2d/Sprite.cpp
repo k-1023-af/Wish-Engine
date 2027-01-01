@@ -114,7 +114,7 @@ void Sprite::Draw()
 
 void Sprite::VertexResource()
 {
-	vertexResource_ = spriteCommon->GetDxCommon()->CreateBufferResource(sizeof(VertexData) * 4);
+	vertexResource_ = spriteCommon->GetDxCommon()->CreateBufferResource(sizeof(VertexData) * 6);
 	vertexResource_->SetName(L"vertexResourceSprite");
 
 	vertexBufferView.BufferLocation = vertexResource_->GetGPUVirtualAddress();
@@ -142,13 +142,13 @@ void Sprite::CreateVertexData()
 	vertexData[3].texcoord = { 1.0f, 0.0f };
 	vertexData[3].normal = { 0.0f, 0.0f, -1.0f };
 
-	vertexData[4].position = { 0.0f, 0.0f, 0.0f, 1.0f };
-	vertexData[4].texcoord = { 0.0f, 0.0f };
-	vertexData[4].normal = { 0.0f, 0.0f, -1.0f };
-
-	vertexData[5].position = { 1.0f, 1.0f, 0.0f, 1.0f };
-	vertexData[5].texcoord = { 1.0f, 1.0f };
-	vertexData[5].normal = { 0.0f, 0.0f, -1.0f };
+	//vertexData[4].position = { 0.0f, 0.0f, 0.0f, 1.0f };
+	//vertexData[4].texcoord = { 0.0f, 0.0f };
+	//vertexData[4].normal = { 0.0f, 0.0f, -1.0f };
+	//
+	//vertexData[5].position = { 1.0f, 1.0f, 0.0f, 1.0f };
+	//vertexData[5].texcoord = { 1.0f, 1.0f };
+	//vertexData[5].normal = { 0.0f, 0.0f, -1.0f };
 }
 
 void Sprite::IndexResource()

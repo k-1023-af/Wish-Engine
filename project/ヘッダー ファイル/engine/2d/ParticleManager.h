@@ -59,11 +59,14 @@ public:
 	void SetParticleEmitterSettings(const ParticleEmitterSettings& settings) { settings_ = settings; }
 	void SetTexture(const std::string& groupName, const std::string& texturePath) {
 		auto it = particleGroups.find(groupName);
-		if (it != particleGroups.end()) {
+		if (it != particleGroups.end() && it->second.textureFilePath != texturePath) {
 			it->second.textureFilePath = texturePath;
+			TextureManager::GetInstance()->LoadTexture(texturePath);
+			it->second.srvIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(texturePath);
 		}
 	}
 	void SetCamera(Camera* camera) { this->camera = camera; }
+	void SetUseBillboard(bool enable) { useBillboard = enable; }
 	void SetAccelerationField(const AccelerationField& field) { accelerationField = field; }
 
 	//==============================================================================================
@@ -81,8 +84,8 @@ public:
 	}
 
 private:
-	DirectXCommon* dxCommon;
-	SrvManager* srvManager;
+	DirectXCommon* dxCommon = nullptr;
+	SrvManager* srvManager = nullptr;
 	Camera* camera = nullptr;
 
 	std::unordered_map<std::string, ParticleGroup> particleGroups;
